@@ -17,6 +17,7 @@ test('initialer Spielstand enthält ein leeres Campusgelände', () => {
   assert.equal(state.lastRunDay, 0);
   assert.equal(state.locationEvent, null);
   assert.equal(state.locationResolved, false);
+  assert.equal(state.pendingEvent, null);
   assert.equal(logic.getTotalStudents(state), 0);
   assert.equal(logic.getProgress(state).built, 0);
   assert.equal(logic.isValidState(state), true);
@@ -69,19 +70,65 @@ test('Tagesabschluss berechnet Wachstum, Einnahmen und Betriebskosten', () => {
   assert.equal(state.reputation, 50);
 });
 
-test('Zufallsereignis wird an einem Ereignis-Tag angewendet', () => {
+test('Zufallsereignis erfordert eine Entscheidung', () => {
   const initial = logic.createInitialState();
   initial.day = 3;
   initial.budget = 1000;
   initial.reputation = 50;
   const event = logic.EVENTS[0];
 
-  const state = logic.advanceDay(initial, () => 0);
+  let state = logic.advanceDay(initial, () => 0);
 
   assert.equal(state.day, 4);
-  assert.equal(state.budget, 1000 + event.budget);
+  assert.equal(state.pendingEvent.id, event.id);
+  assert.equal(state.budget, 1000);
   assert.equal(state.reputation, 48);
   assert.match(state.log[0].text, /Fördermittel/);
+  assert.match(state.log[0].text, /Entscheidung erforderlich/);
+  assert.throws(() => logic.advanceDay(state), /Entscheidung/);
+
+  state = logic.resolvePendingEvent(state, 'accept');
+  assert.equal(state.pendingEvent, null);
+  assert.equal(state.budget, 1000 + event.budget);
+  assert.equal(state.reputation, 48 + event.reputation);
+});
+
+test('Zufallsereignisse kommen jetzt alle zwei Tage', () => {
+  let state = logic.createInitialState();
+
+  state = logic.advanceDay(state, () => 0);
+  assert.equal(state.day, 2);
+  assert.ok(state.pendingEvent);
+
+  state = logic.resolvePendingEvent(state, 'accept');
+  state = logic.advanceDay(state, () => 0);
+  assert.equal(state.day, 3);
+  assert.equal(state.pendingEvent, null);
+});
+
+test('die Blechhalle erscheint fest an Tag 6', () => {
+  const initial = logic.createInitialState();
+  initial.day = 5;
+
+  const state = logic.advanceDay(initial, () => 0);
+
+  assert.equal(state.day, 6);
+  assert.equal(state.pendingEvent.id, 'blechhalle');
+  assert.match(state.log[0].text, /Blechhalle/);
+});
+
+test('Ereignisse können abgelehnt werden', () => {
+  const initial = logic.createInitialState();
+  initial.day = 3;
+  initial.budget = 1000;
+  initial.reputation = 50;
+
+  let state = logic.advanceDay(initial, () => 0);
+  state = logic.resolvePendingEvent(state, 'reject');
+
+  assert.equal(state.pendingEvent, null);
+  assert.equal(state.budget, 1000);
+  assert.equal(state.reputation, 46);
 });
 
 test('die infrage gestellte Planung verursacht Kosten und Rufverlust', () => {
@@ -91,27 +138,38 @@ test('die infrage gestellte Planung verursacht Kosten und Rufverlust', () => {
   initial.budget = 1000000;
   initial.reputation = 50;
 
-  const state = logic.advanceDay(initial, randomForEvent('planung'));
+  let state = logic.advanceDay(initial, randomForEvent('planung'));
+  assert.equal(state.pendingEvent.id, 'planung');
+  state = logic.resolvePendingEvent(state, 'accept');
 
   assert.equal(state.budget, 1000000 + event.budget);
   assert.equal(state.reputation, 48 + event.reputation);
   assert.match(state.log[0].text, /Die Planung wird plötzlich in Frage gestellt/);
 });
 
-test('die günstigere Blechhalle spart Geld, schadet aber dem Ruf', () => {
+test('die Blechhalle kann angenommen oder mit modernem Konzept abgelehnt werden', () => {
   const event = logic.EVENTS.find((entry) => entry.id === 'blechhalle');
   const initial = logic.createInitialState();
   initial.day = 3;
   initial.budget = 1000000;
   initial.reputation = 50;
 
-  const state = logic.advanceDay(initial, randomForEvent('blechhalle'));
+  let accepted = logic.advanceDay(initial, randomForEvent('blechhalle'));
+  assert.equal(accepted.pendingEvent.id, 'blechhalle');
+  accepted = logic.resolvePendingEvent(accepted, 'accept');
 
-  assert.equal(state.budget, 1000000 + event.budget);
-  assert.ok(state.budget > 1000000);
-  assert.equal(state.reputation, 48 + event.reputation);
-  assert.ok(state.reputation < 48);
-  assert.match(state.log[0].text, /Blechhalle/);
+  assert.equal(accepted.budget, 1000000 + event.budget);
+  assert.equal(accepted.reputation, 48 + event.reputation);
+  assert.ok(accepted.reputation < 48);
+
+  let rejected = logic.advanceDay(initial, randomForEvent('blechhalle'));
+  rejected = logic.resolvePendingEvent(rejected, 'reject');
+  const choices = logic.getEventChoices(event);
+
+  assert.equal(rejected.budget, 1000000);
+  assert.equal(rejected.reputation, 48 + choices.reject.reputation);
+  assert.ok(rejected.reputation > 48);
+  assert.match(rejected.log[0].text, /Moderne Berufsschule beibehalten/);
 });
 
 test('Upgrades erhöhen Stufe, Kapazität und Kosten', () => {
@@ -201,6 +259,9 @@ test('Geld & gute Argumente zahlt einmal pro Tag und ein neuer Tag erlaubt einen
   assert.throws(() => logic.completeRun(state, { coins: 1, materials: 0 }), /bereits/);
 
   state = logic.advanceDay(state, () => 0);
+  if (state.pendingEvent) {
+    state = logic.resolvePendingEvent(state, 'accept');
+  }
   assert.equal(logic.canStartRun(state), true);
 });
 
@@ -236,6 +297,9 @@ test('der Standort kann durch Zahlung gesichert oder durch Verhandlungen mit Ruf
   assert.equal(secureState.locationResolved, true);
   assert.equal(secureState.budget, secureBudget - logic.LOCATION_SECURE_COST);
   assert.equal(secureState.reputation, secureReputation - 3);
+  if (secureState.pendingEvent) {
+    secureState = logic.resolvePendingEvent(secureState, 'accept');
+  }
   assert.equal(logic.advanceDay(secureState, () => 0).day, 9);
 
   let negotiateState = logic.createInitialState();

@@ -36,6 +36,8 @@
     endDialogContent: document.getElementById('end-dialog-content'),
     locationDialog: document.getElementById('location-dialog'),
     locationDialogContent: document.getElementById('location-dialog-content'),
+    eventDialog: document.getElementById('event-dialog'),
+    eventDialogContent: document.getElementById('event-dialog-content'),
     rulesDialog: document.getElementById('rules-dialog'),
     rulesDialogContent: document.getElementById('rules-dialog-content'),
     runDialog: document.getElementById('run-dialog'),
@@ -72,6 +74,17 @@
 
   function formatCurrency(value) {
     return `${value.toLocaleString('de-DE')} €`;
+  }
+
+  function formatEventEffects(choice) {
+    const effects = [];
+    if (choice.budget !== 0) {
+      effects.push(`${choice.budget > 0 ? '+' : ''}${formatCurrency(choice.budget)}`);
+    }
+    if (choice.reputation !== 0) {
+      effects.push(`${choice.reputation > 0 ? '+' : ''}${choice.reputation} Ruf`);
+    }
+    return effects.length ? effects.join(', ') : 'Keine Änderungen';
   }
 
   function escapeHtml(value) {
@@ -115,7 +128,7 @@
     elements.dayHint.textContent = state.gameOver
       ? 'Schule geschlossen'
       : `Baukosten +${Math.round((logic.getCostMultiplier(state) - 1) * 100)} %`;
-    elements.advance.disabled = state.gameOver || Boolean(state.locationEvent);
+    elements.advance.disabled = state.gameOver || Boolean(state.locationEvent) || Boolean(state.pendingEvent);
     elements.run.disabled = !logic.canStartRun(state);
   }
 
@@ -128,7 +141,7 @@
       button.type = 'button';
       button.className = `department-card${selectedDepartmentId === definition.id ? ' selected' : ''}`;
       button.style.setProperty('--department-color', definition.color);
-      button.disabled = Boolean(builtPlot) || state.budget < cost || state.gameOver || Boolean(state.locationEvent);
+      button.disabled = Boolean(builtPlot) || state.budget < cost || state.gameOver || Boolean(state.locationEvent) || Boolean(state.pendingEvent);
       button.setAttribute(
         'aria-pressed',
         selectedDepartmentId === definition.id ? 'true' : 'false'
@@ -341,7 +354,12 @@
     try {
       state = logic.advanceDay(state);
       render();
-      showToast(`Tag ${state.day} ist um. Das Tagesjournal wurde aktualisiert.`);
+      const event = state.log.find((entry) => entry.type === 'event' && entry.day === state.day);
+      if (event) {
+        showToast(`Tag ${state.day}: ${event.text}`);
+      } else {
+        showToast(`Tag ${state.day} ist um. Das Tagesjournal wurde aktualisiert.`);
+      }
     } catch (error) {
       showToast(error.message, 'error');
     }
@@ -363,6 +381,9 @@
     }
     if (elements.locationDialog.open) {
       elements.locationDialog.close();
+    }
+    if (elements.eventDialog.open) {
+      elements.eventDialog.close();
     }
     if (elements.runDialog.open) {
       elements.runDialog.close();
@@ -386,8 +407,54 @@
     }
   }
 
+  function resolvePendingEventChoice(choice) {
+    try {
+      state = logic.resolvePendingEvent(state, choice);
+      elements.eventDialog.close();
+      render();
+      showToast(choice === 'accept' ? 'Ereignis angenommen.' : 'Ereignis abgelehnt.');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
+  function maybeShowEventDialog() {
+    if (!state.pendingEvent || state.gameOver || state.won || elements.eventDialog.open) {
+      return;
+    }
+    const event = logic.getEventDefinition(state.pendingEvent.id);
+    if (!event) {
+      return;
+    }
+    const choices = logic.getEventChoices(event);
+    elements.eventDialogContent.innerHTML = `
+      <div class="modal-content">
+        <div class="modal-hero">
+          <div class="modal-icon" aria-hidden="true">⚡</div>
+          <div>
+            <p class="eyebrow">Zufallsereignis · Tag ${state.pendingEvent.day}</p>
+            <h2>Ereignis</h2>
+            <p>${event.text}</p>
+          </div>
+        </div>
+        <p class="modal-description">Entscheide, wie deine Schule reagieren soll.</p>
+        <div class="detail-grid">
+          <div class="detail-item"><span>${choices.accept.label}</span><strong>${formatEventEffects(choices.accept)}</strong></div>
+          <div class="detail-item"><span>${choices.reject.label}</span><strong>${formatEventEffects(choices.reject)}</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="event-reject" class="button button-ghost" type="button">${choices.reject.label}</button>
+          <button id="event-accept" class="button button-primary" type="button">${choices.accept.label}</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('event-accept').addEventListener('click', () => resolvePendingEventChoice('accept'));
+    document.getElementById('event-reject').addEventListener('click', () => resolvePendingEventChoice('reject'));
+    elements.eventDialog.showModal();
+  }
+
   function maybeShowLocationDialog() {
-    if (!state.locationEvent || state.gameOver || state.won || elements.locationDialog.open) {
+    if (!state.locationEvent || state.gameOver || state.won || elements.locationDialog.open || elements.eventDialog.open) {
       return;
     }
     const secureCost = logic.LOCATION_SECURE_COST;
@@ -495,6 +562,7 @@
           <li>Der Campus hat ${logic.PLOT_COUNT} Grundstücke. Wähle einen Fachbereich und dann ein freies Grundstück.</li>
           <li>Baukosten steigen pro gewartetem Tag um ${Math.round(logic.DAILY_COST_INCREASE * 100)} %.</li>
           <li>Einmal pro Tag kannst du „Geld &amp; gute Argumente“ spielen und Budget sammeln.</li>
+          <li>Zufallsereignisse kommen alle ${logic.RANDOM_EVENT_INTERVAL} Tage. Die Blechhalle kann schon an Tag ${logic.BLECHHALLE_EVENT_DAY} eine Entscheidung auslösen.</li>
           <li>Ab Tag ${logic.LOCATION_EVENT_DAY} kann der Standort in Frage gestellt werden. Dann ist eine Entscheidung nötig.</li>
           <li>Ziel: ${logic.DEPARTMENTS.length} Fachbereiche, ${logic.WIN_STUDENTS} Schüler und ${logic.WIN_REPUTATION} Ruf.</li>
         </ol>
@@ -511,6 +579,8 @@
     if (
       rulesSeen() ||
       elements.rulesDialog.open ||
+      elements.eventDialog.open ||
+      elements.locationDialog.open ||
       state.locationEvent ||
       state.gameOver ||
       state.won
@@ -527,6 +597,7 @@
     renderProgress();
     renderLog();
     saveState();
+    maybeShowEventDialog();
     maybeShowLocationDialog();
     maybeShowEndDialog();
     maybeShowRulesDialog();
@@ -555,6 +626,14 @@
   elements.locationDialog.addEventListener('close', () => {
     if (state.locationEvent && !state.gameOver && !state.won) {
       maybeShowLocationDialog();
+    }
+  });
+  elements.eventDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+  });
+  elements.eventDialog.addEventListener('close', () => {
+    if (state.pendingEvent && !state.gameOver && !state.won) {
+      maybeShowEventDialog();
     }
   });
 
