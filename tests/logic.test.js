@@ -2,6 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const logic = require('../logic.js');
 
+function randomForEvent(eventId) {
+  const index = logic.EVENTS.findIndex((event) => event.id === eventId);
+  return () => (index + 0.1) / logic.EVENTS.length;
+}
+
 test('initialer Spielstand enthält ein leeres Campusgelände', () => {
   const state = logic.createInitialState();
 
@@ -77,6 +82,36 @@ test('Zufallsereignis wird an einem Ereignis-Tag angewendet', () => {
   assert.equal(state.budget, 1000 + event.budget);
   assert.equal(state.reputation, 48);
   assert.match(state.log[0].text, /Fördermittel/);
+});
+
+test('die infrage gestellte Planung verursacht Kosten und Rufverlust', () => {
+  const event = logic.EVENTS.find((entry) => entry.id === 'planung');
+  const initial = logic.createInitialState();
+  initial.day = 3;
+  initial.budget = 1000000;
+  initial.reputation = 50;
+
+  const state = logic.advanceDay(initial, randomForEvent('planung'));
+
+  assert.equal(state.budget, 1000000 + event.budget);
+  assert.equal(state.reputation, 48 + event.reputation);
+  assert.match(state.log[0].text, /Die Planung wird plötzlich in Frage gestellt/);
+});
+
+test('die günstigere Blechhalle spart Geld, schadet aber dem Ruf', () => {
+  const event = logic.EVENTS.find((entry) => entry.id === 'blechhalle');
+  const initial = logic.createInitialState();
+  initial.day = 3;
+  initial.budget = 1000000;
+  initial.reputation = 50;
+
+  const state = logic.advanceDay(initial, randomForEvent('blechhalle'));
+
+  assert.equal(state.budget, 1000000 + event.budget);
+  assert.ok(state.budget > 1000000);
+  assert.equal(state.reputation, 48 + event.reputation);
+  assert.ok(state.reputation < 48);
+  assert.match(state.log[0].text, /Blechhalle/);
 });
 
 test('Upgrades erhöhen Stufe, Kapazität und Kosten', () => {

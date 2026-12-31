@@ -139,6 +139,18 @@
       text: 'Eine Kooperation mit einem Betrieb stärkt die Schule.',
       budget: scaleMoney(250),
       reputation: 3
+    },
+    {
+      id: 'planung',
+      text: 'Die Planung wird plötzlich in Frage gestellt.',
+      budget: scaleMoney(-200),
+      reputation: -3
+    },
+    {
+      id: 'blechhalle',
+      text: 'Ein Rat findet, das geht doch billiger, wenn man einfach eine Blechhalle stellt.',
+      budget: scaleMoney(300),
+      reputation: -4
     }
   ];
 
