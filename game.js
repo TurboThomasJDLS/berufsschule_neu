@@ -341,7 +341,12 @@
     try {
       state = logic.advanceDay(state);
       render();
-      showToast(`Tag ${state.day} ist um. Das Tagesjournal wurde aktualisiert.`);
+      const event = state.log.find((entry) => entry.type === 'event' && entry.day === state.day);
+      if (event) {
+        showToast(`Tag ${state.day}: ${event.text}`);
+      } else {
+        showToast(`Tag ${state.day} ist um. Das Tagesjournal wurde aktualisiert.`);
+      }
     } catch (error) {
       showToast(error.message, 'error');
     }
