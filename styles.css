@@ -951,6 +951,76 @@ h2 {
   }
 }
 
+.modal-run {
+  width: min(760px, calc(100% - 32px));
+}
+
+.run-hud {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.run-hud span {
+  padding: 10px;
+  border-radius: 12px;
+  background: #f4f7f4;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.run-hud strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+#run-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  background: #dff3ff;
+  touch-action: manipulation;
+}
+
+.run-result {
+  min-height: 2.8em;
+  margin: 12px 0;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.run-hint {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.run-actions {
+  margin-top: 12px;
+}
+
+@media (max-width: 560px) {
+  .top-actions {
+    flex-wrap: wrap;
+  }
+
+  .run-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .run-actions {
+    flex-direction: column;
+  }
+
+  .run-actions .button {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

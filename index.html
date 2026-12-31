@@ -7,7 +7,9 @@
     <title>Berufsschul-Bau</title>
     <link rel="stylesheet" href="styles.css">
     <script src="logic.js" defer></script>
+    <script src="runner.js" defer></script>
     <script src="game.js" defer></script>
+    <script src="runner-ui.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -20,6 +22,7 @@
           </div>
         </div>
         <div class="top-actions">
+          <button id="run-button" class="button button-gold" type="button">🏃 Jump &amp; Run</button>
           <button id="reset-button" class="button button-ghost" type="button">Neu starten</button>
           <button id="advance-button" class="button button-primary" type="button">
             Tag abschließen
@@ -72,7 +75,7 @@
             </div>
             <span id="selection-badge" class="badge">Keine Auswahl</span>
           </div>
-          <p class="panel-intro">Wähle einen Fachbereich und anschließend ein freies Grundstück auf dem Campus.</p>
+          <p class="panel-intro">Baukosten steigen täglich um 10 %. Wähle einen Fachbereich und ein freies Grundstück.</p>
           <div id="department-list" class="department-list"></div>
         </aside>
 
@@ -87,7 +90,7 @@
           <div class="onboarding" id="onboarding">
             <div>
               <strong>So gründest du deine Schule</strong>
-              <p>Fachbereich auswählen, Grundstück anklicken, danach Tage abschließen und die Schule ausbauen.</p>
+              <p>Die Schule kostet 65 Mio. €. Starte mit einem Drittel Eigenkapital und sammle täglich per Jump &amp; Run Geld.</p>
             </div>
             <button id="dismiss-onboarding" class="icon-button" type="button" aria-label="Hinweis schließen">×</button>
           </div>
@@ -130,6 +133,37 @@
 
     <dialog id="end-dialog" class="modal modal-small">
       <div id="end-dialog-content"></div>
+    </dialog>
+
+    <dialog id="location-dialog" class="modal modal-small">
+      <div id="location-dialog-content"></div>
+    </dialog>
+
+    <dialog id="run-dialog" class="modal modal-run">
+      <div class="modal-content">
+        <div class="modal-hero">
+          <div class="modal-icon" aria-hidden="true">🏃</div>
+          <div>
+            <p class="eyebrow">Jump &amp; Run</p>
+            <h2>Baumaterial-Rallye</h2>
+            <p>20 Sekunden laufen, springen und für die Schule sammeln.</p>
+          </div>
+        </div>
+        <div class="run-hud" aria-label="Laufstatus">
+          <span>Zeit <strong id="run-time">20 s</strong></span>
+          <span>Münzen <strong id="run-coins">0</strong></span>
+          <span>Material <strong id="run-materials">0</strong></span>
+          <span>Leben <strong id="run-hearts">♥♥♥</strong></span>
+        </div>
+        <canvas id="run-canvas" width="960" height="320" aria-label="Jump-&-Run-Spielfeld"></canvas>
+        <p id="run-result" class="run-result">Starte einen Lauf, um Münzen und Baumaterial zu sammeln.</p>
+        <div class="modal-actions run-actions">
+          <button id="run-start" class="button button-gold" type="button">Lauf starten</button>
+          <button id="run-jump" class="button button-primary" type="button" disabled>Springen</button>
+          <button id="run-close" class="button button-ghost" type="button">Schließen</button>
+        </div>
+        <p class="run-hint">Steuere mit Leertaste, Pfeiltaste nach oben, Tipp auf das Spielfeld oder den Springen-Button.</p>
+      </div>
     </dialog>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
