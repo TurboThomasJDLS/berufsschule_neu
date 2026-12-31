@@ -124,7 +124,7 @@
     startButton.disabled = true;
     closeButton.disabled = true;
     jumpButton.disabled = false;
-    resultElement.textContent = 'Lauf läuft! Springe über Hindernisse und sammle Münzen und Baumaterial.';
+    resultElement.textContent = 'Lauf läuft! Springe über Hindernisse und sammle Münzen und gute Argumente.';
     draw();
     updateHud();
     animationFrame = window.requestAnimationFrame(frame);
@@ -144,7 +144,7 @@
     const reward = coins * logic.RUN_COIN_VALUE + materials * logic.RUN_MATERIAL_VALUE;
     const completed = game.completeRun(coins, materials);
     resultElement.textContent = completed
-      ? `Lauf beendet: ${coins} Münzen und ${materials} Baumaterialien. Belohnung: ${formatCurrency(reward)}.`
+      ? `Lauf beendet: ${coins} Münzen und ${materials} gute Argumente. Belohnung: ${formatCurrency(reward)}.`
       : 'Der Lauf konnte nicht gewertet werden.';
     startButton.disabled = true;
     closeButton.disabled = false;

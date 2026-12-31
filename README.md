@@ -1,6 +1,6 @@
 # Berufsschul-Bau
 
-Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und Jump-&-Run. Du verwaltest Budget, Schüler und Ruf, baust Fachbereiche, sammelst mit kurzen Läufen Geld und löst mitten im Spiel einen Standortkonflikt.
+Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und dem Mini-Spiel „Geld & gute Argumente“. Du verwaltest Budget, Schüler und Ruf, baust Fachbereiche, sammelst mit kurzen Läufen Geld und löst mitten im Spiel einen Standortkonflikt.
 
 ## Spiel starten
 
@@ -8,12 +8,12 @@ Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und Jump-&-
 
 ## Spielregeln
 
-1. Die sechs Fachbereiche kosten zusammen **65.000.000 €**. Du startest mit etwa einem Drittel Eigenkapital: **21.666.667 €**.
+1. Die sechs Fachbereiche kosten zusammen **65.000.000 €**. Du startest mit **21.000.000 €**.
 2. Wähle einen Fachbereich im Bauplan und anschließend ein freies Grundstück.
 3. Baukosten steigen mit jedem gewarteten Tag um 10 % des Grundpreises.
-4. Starte über **Jump & Run** einmal pro Tag eine 20-sekündige Runde.
-5. Springe über Hindernisse und sammle Münzen sowie Baumaterial. Ein Treffer kostet ein Leben; nach drei Treffern endet der Lauf.
-6. Münzen sind 224.138 € und Baumaterialien 448.276 € pro Stück wert. Die Belohnung geht direkt ins Schulbudget.
+4. Starte über **Geld & gute Argumente** einmal pro Tag eine 20-sekündige Runde.
+5. Springe über Hindernisse und sammle Münzen sowie gute Argumente. Ein Treffer kostet ein Leben; nach drei Treffern endet der Lauf.
+6. Münzen sind 224.138 € und gute Argumente 448.276 € pro Stück wert. Die Belohnung geht direkt ins Schulbudget.
 7. Steuere den Lauf mit Leertaste, Pfeiltaste nach oben, Tipp auf das Spielfeld oder dem Springen-Button.
 8. Schließe einen Tag ab, um Schülerwachstum, Einnahmen und Betriebskosten zu berechnen und einen neuen Lauf freizuschalten.
 9. Klicke auf einen gebauten Fachbereich, um ihn zu erweitern oder abzureißen. Alle vier Tage tritt ein Zufallsereignis ein.
@@ -21,7 +21,7 @@ Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und Jump-&-
 
 Das Schulziel ist erreicht, wenn alle sechs Fachbereiche aufgebaut sind, mindestens 80 Schüler die Schule besuchen und der Ruf bei mindestens 75 liegt. Ab einem Schuldenstand unter -11.206.897 € ist das Spiel beendet.
 
-Der Fortschritt wird automatisch im `localStorage` des Browsers gespeichert. Über **Neu starten** kannst du eine neue Schule beginnen.
+Der Fortschritt wird automatisch im `localStorage` des Browsers gespeichert. Über **Neu starten** kannst du eine neue Schule beginnen. Ein noch unberührter Spielstand mit 15.000.000 € wird auf 21.000.000 € aktualisiert.
 
 ## Fachbereiche
 
@@ -31,7 +31,7 @@ Die Tabelle zeigt die Grundkosten am Tag 1. Spätere Bauten sind teurer.
 | --- | ---: | ---: | ---: |
 | Holz | 10.086.207 € | 14 | 246.552 € |
 | Metall | 12.327.586 € | 12 | 291.379 € |
-| Garten | 8.965.517 € | 12 | 201.724 € |
+| Spenglerei | 8.965.517 € | 12 | 201.724 € |
 | Frisör | 10.646.552 € | 10 | 268.966 € |
 | Elektrik | 13.448.276 € | 12 | 313.793 € |
 | Küche | 9.525.862 € | 10 | 224.138 € |
@@ -50,6 +50,6 @@ npm run check
 - `index.html` und `styles.css` enthalten die Oberfläche.
 - `game.js` verbindet das Management, die Standortentscheidung und die Spielaktionen.
 - `logic.js` enthält Preise, Wirtschaft, Standortkonflikt und Lauf-Belohnungen.
-- `runner.js` enthält die testbare Jump-&-Run-Physik.
+- `runner.js` enthält die testbare Physik des Mini-Spiels.
 - `runner-ui.js` enthält Canvas-Darstellung und Touch-Steuerung.
 - `tests/` enthält Unit-, Minispiel- und Durchspiel-Tests.

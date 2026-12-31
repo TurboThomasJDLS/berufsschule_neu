@@ -12,7 +12,7 @@
   const TOTAL_SCHOOL_COST = 65000000;
   const BASE_SCHOOL_COST = 5800;
   const MONEY_SCALE = TOTAL_SCHOOL_COST / BASE_SCHOOL_COST;
-  const START_BUDGET = Math.round(TOTAL_SCHOOL_COST / 3);
+  const START_BUDGET = 21000000;
   const MAX_LEVEL = 3;
   const WIN_STUDENTS = 80;
   const WIN_REPUTATION = 75;
@@ -22,7 +22,7 @@
   const LOCATION_SECURE_COST = scaleMoney(500);
   const RUN_COIN_VALUE = scaleMoney(20);
   const RUN_MATERIAL_VALUE = scaleMoney(40);
-  const STORAGE_VERSION = 1;
+  const STORAGE_VERSION = 2;
 
   function scaleMoney(value) {
     return Math.round(value * MONEY_SCALE);
@@ -56,10 +56,10 @@
       color: '#64748b'
     },
     {
-      id: 'garten',
-      name: 'Garten',
-      icon: '🌱',
-      description: 'Gartengestaltung, Pflanzenpflege und nachhaltige Anbauprojekte.',
+      id: 'spenglerei',
+      name: 'Spenglerei',
+      icon: '🔨',
+      description: 'Blechbearbeitung, Dachrinnen und Metallverkleidungen.',
       cost: scaleMoney(800),
       capacity: 12,
       income: scaleMoney(18),
@@ -159,7 +159,7 @@
       log: [
         {
           day: 1,
-          text: `Die neue Berufsschule ist gegründet. Gesamtkosten: ${TOTAL_SCHOOL_COST.toLocaleString('de-DE')} €. Starte mit etwa einem Drittel Eigenkapital!`,
+          text: `Die neue Berufsschule ist gegründet. Gesamtkosten: ${TOTAL_SCHOOL_COST.toLocaleString('de-DE')} €. Startbudget: ${START_BUDGET.toLocaleString('de-DE')} €!`,
           type: 'info'
         }
       ],
@@ -367,7 +367,7 @@
     }
     ensureLocationResolved(next);
     if (!canStartRun(next)) {
-      throw new Error('Für heute wurde bereits ein Jump-&-Run-Lauf gewertet.');
+      throw new Error('Für heute wurde bereits ein Lauf „Geld & gute Argumente“ gewertet.');
     }
     if (
       !result ||
@@ -384,7 +384,7 @@
     next.lastRunDay = next.day;
     addLog(
       next,
-      `Jump-&-Run: ${result.coins} Münzen und ${result.materials} Baumaterialien. Belohnung: ${reward} €.`,
+      `Geld & gute Argumente: ${result.coins} Münzen und ${result.materials} gute Argumente. Belohnung: ${reward} €.`,
       'build'
     );
     checkEnd(next);

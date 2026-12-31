@@ -16,12 +16,12 @@ test('initialer Spielstand enthält ein leeres Campusgelände', () => {
   assert.equal(logic.isValidState(state), true);
 });
 
-test('die sechs Fachbereiche kosten zusammen 65 Millionen mit etwa einem Drittel Eigenkapital', () => {
+test('die sechs Fachbereiche kosten zusammen 65 Millionen und das Startbudget beträgt 21 Millionen', () => {
   const totalCost = logic.DEPARTMENTS.reduce((total, definition) => total + definition.cost, 0);
 
   assert.equal(totalCost, 65000000);
   assert.equal(totalCost, logic.TOTAL_SCHOOL_COST);
-  assert.equal(logic.START_BUDGET, Math.round(totalCost / 3));
+  assert.equal(logic.START_BUDGET, 21000000);
 });
 
 test('Fachbereich bauen verändert Budget, Ruf und Grundstück', () => {
@@ -153,7 +153,7 @@ test('Baukosten steigen mit jedem gewarteten Tag um 10 Prozent', () => {
   assert.equal(built.plots[0].paidCost, dayThreeCost);
 });
 
-test('Jump-&-Run zahlt einmal pro Tag und ein neuer Tag erlaubt einen neuen Lauf', () => {
+test('Geld & gute Argumente zahlt einmal pro Tag und ein neuer Tag erlaubt einen neuen Lauf', () => {
   let state = logic.createInitialState();
   const reward = 3 * logic.RUN_COIN_VALUE + 2 * logic.RUN_MATERIAL_VALUE;
 
@@ -224,4 +224,19 @@ test('Standortentscheidungen validieren Budget und Option', () => {
 
   assert.throws(() => logic.resolveLocationEvent(state, 'secure'), /Budget/);
   assert.throws(() => logic.resolveLocationEvent(state, 'unknown'), /unbekannt/);
+});
+
+test('der Bereich Garten heißt jetzt Spenglerei', () => {
+  const definition = logic.getDefinition('spenglerei');
+
+  assert.equal(definition.name, 'Spenglerei');
+  assert.equal(logic.getDefinition('garten'), null);
+});
+
+test('ältere Spielstände werden mit Speicher Version 2 verworfen', () => {
+  const state = logic.createInitialState();
+  state.version = 1;
+
+  assert.equal(logic.isValidState(state), false);
+  assert.equal(logic.createInitialState().version, 2);
 });

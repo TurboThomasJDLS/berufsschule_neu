@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Baue deine eigene Berufsschule mit Fachbereichen für Holz, Metall, Garten, Frisör, Elektrik und Küche.">
+    <meta name="description" content="Baue deine eigene Berufsschule mit Fachbereichen für Holz, Metall, Spenglerei, Frisör, Elektrik und Küche.">
     <title>Berufsschul-Bau</title>
     <link rel="stylesheet" href="styles.css">
     <script src="logic.js" defer></script>
@@ -22,7 +22,7 @@
           </div>
         </div>
         <div class="top-actions">
-          <button id="run-button" class="button button-gold" type="button">🏃 Jump &amp; Run</button>
+          <button id="run-button" class="button button-gold" type="button">Geld &amp; gute Argumente</button>
           <button id="reset-button" class="button button-ghost" type="button">Neu starten</button>
           <button id="advance-button" class="button button-primary" type="button">
             Tag abschließen
@@ -90,7 +90,7 @@
           <div class="onboarding" id="onboarding">
             <div>
               <strong>So gründest du deine Schule</strong>
-              <p>Die Schule kostet 65 Mio. €. Starte mit einem Drittel Eigenkapital und sammle täglich per Jump &amp; Run Geld.</p>
+              <p>Die Schule kostet 65 Mio. €. Startbudget: 21 Mio. €. Spiele täglich „Geld &amp; gute Argumente“.</p>
             </div>
             <button id="dismiss-onboarding" class="icon-button" type="button" aria-label="Hinweis schließen">×</button>
           </div>
@@ -144,19 +144,19 @@
         <div class="modal-hero">
           <div class="modal-icon" aria-hidden="true">🏃</div>
           <div>
-            <p class="eyebrow">Jump &amp; Run</p>
-            <h2>Baumaterial-Rallye</h2>
-            <p>20 Sekunden laufen, springen und für die Schule sammeln.</p>
+            <p class="eyebrow">Mini-Spiel</p>
+            <h2>Geld &amp; gute Argumente</h2>
+            <p>20 Sekunden Geld sammeln und gute Argumente für die Schule entwickeln.</p>
           </div>
         </div>
         <div class="run-hud" aria-label="Laufstatus">
           <span>Zeit <strong id="run-time">20 s</strong></span>
           <span>Münzen <strong id="run-coins">0</strong></span>
-          <span>Material <strong id="run-materials">0</strong></span>
+          <span>Argumente <strong id="run-materials">0</strong></span>
           <span>Leben <strong id="run-hearts">♥♥♥</strong></span>
         </div>
-        <canvas id="run-canvas" width="960" height="320" aria-label="Jump-&-Run-Spielfeld"></canvas>
-        <p id="run-result" class="run-result">Starte einen Lauf, um Münzen und Baumaterial zu sammeln.</p>
+        <canvas id="run-canvas" width="960" height="320" aria-label="Geld-und-gute-Argumente-Spielfeld"></canvas>
+        <p id="run-result" class="run-result">Starte einen Lauf, um Geld und gute Argumente zu sammeln.</p>
         <div class="modal-actions run-actions">
           <button id="run-start" class="button button-gold" type="button">Lauf starten</button>
           <button id="run-jump" class="button button-primary" type="button" disabled>Springen</button>

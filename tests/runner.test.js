@@ -25,7 +25,7 @@ test('Tageszeit und Welt bewegen sich während des Laufs', () => {
   assert.equal(state.obstacles[0].x, 370);
 });
 
-test('Münzen und Baumaterial werden bei Kollision eingesammelt', () => {
+test('Geld und gute Argumente werden bei Kollision eingesammelt', () => {
   const state = runner.createRunState();
   state.obstacleTimer = 999;
   state.collectibleTimer = 999;
