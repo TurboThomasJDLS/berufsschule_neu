@@ -7,6 +7,11 @@ test('das Spiel ist mit 21 Millionen Startbudget und Standortkonflikt gewinnbar'
   let upgrades = 0;
 
   for (let turn = 0; turn < 120 && !state.won && !state.gameOver; turn += 1) {
+    if (state.pendingEvent) {
+      const choice = state.pendingEvent.id === 'blechhalle' ? 'reject' : 'accept';
+      state = logic.resolvePendingEvent(state, choice);
+    }
+
     if (state.locationEvent) {
       const choice = state.budget >= logic.LOCATION_SECURE_COST ? 'secure' : 'negotiate';
       state = logic.resolveLocationEvent(state, choice);

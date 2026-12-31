@@ -16,7 +16,7 @@ Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und dem Min
 6. Münzen sind 224.138 € und gute Argumente 448.276 € pro Stück wert. Die Belohnung geht direkt ins Schulbudget.
 7. Steuere den Lauf mit Leertaste, Pfeiltaste nach oben, Tipp auf das Spielfeld oder dem Springen-Button.
 8. Schließe einen Tag ab, um Schülerwachstum, Einnahmen und Betriebskosten zu berechnen und einen neuen Lauf freizuschalten.
-9. Klicke auf einen gebauten Fachbereich, um ihn zu erweitern oder abzureißen. Alle vier Tage tritt ein Zufallsereignis ein, etwa eine infrage gestellte Planung oder ein günstigeres Blechhallen-Angebot mit Rufverlust. Zufallsereignisse erscheinen zusätzlich als Benachrichtigung.
+9. Klicke auf einen gebauten Fachbereich, um ihn zu erweitern oder abzureißen. Alle vier Tage tritt ein Zufallsereignis ein. Jedes Ereignis erfordert eine Entscheidung zwischen Annehmen und Ablehnen; bei der Blechhalle kannst du die moderne Berufsschule beibehalten. Ereignisse erscheinen zusätzlich als Benachrichtigung.
 10. **Ab Tag 8 wird der Standort in Frage gestellt.** Du kannst ihn für 5.603.448 € und 3 Ruf sichern oder Verhandlungen ohne Zahlung führen und 10 Ruf verlieren. Bis zur Entscheidung sind weitere Spielaktionen blockiert.
 
 Beim ersten Start und bei **Neu starten** werden die Spielregeln angezeigt. Über **Spielregeln** kannst du sie jederzeit erneut öffnen.

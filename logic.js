@@ -144,13 +144,19 @@
       id: 'planung',
       text: 'Die Planung wird plötzlich in Frage gestellt.',
       budget: scaleMoney(-200),
-      reputation: -3
+      reputation: -3,
+      acceptLabel: 'Planung überarbeiten',
+      rejectLabel: 'Planung ignorieren',
+      rejectReputation: -5
     },
     {
       id: 'blechhalle',
       text: 'Ein Rat findet, das geht doch billiger, wenn man einfach eine Blechhalle stellt.',
       budget: scaleMoney(300),
-      reputation: -4
+      reputation: -4,
+      acceptLabel: 'Blechhalle bauen',
+      rejectLabel: 'Moderne Berufsschule beibehalten',
+      rejectReputation: 2
     }
   ];
 
@@ -167,6 +173,7 @@
       lastRunDay: 0,
       locationEvent: null,
       locationResolved: false,
+      pendingEvent: null,
       plots: Array(PLOT_COUNT).fill(null),
       log: [
         {
@@ -190,6 +197,7 @@
       (state.lastRunDay === undefined || Number.isFinite(state.lastRunDay)) &&
       (state.locationEvent === undefined || state.locationEvent === null || typeof state.locationEvent === 'object') &&
       (state.locationResolved === undefined || typeof state.locationResolved === 'boolean') &&
+      (state.pendingEvent === undefined || state.pendingEvent === null || typeof state.pendingEvent === 'object') &&
       Array.isArray(state.plots) &&
       state.plots.length === PLOT_COUNT &&
       Array.isArray(state.log) &&
@@ -202,6 +210,25 @@
     return DEPARTMENTS.find((department) => department.id === departmentId) || null;
   }
 
+  function getEventDefinition(eventId) {
+    return EVENTS.find((event) => event.id === eventId) || null;
+  }
+
+  function getEventChoices(event) {
+    return {
+      accept: {
+        label: event.acceptLabel || 'Ereignis annehmen',
+        budget: event.budget,
+        reputation: event.reputation
+      },
+      reject: {
+        label: event.rejectLabel || 'Ereignis ablehnen',
+        budget: event.rejectBudget || 0,
+        reputation: event.rejectReputation === undefined ? -2 : event.rejectReputation
+      }
+    };
+  }
+
   function getCostMultiplier(state) {
     return 1 + Math.max(0, state.day - 1) * DAILY_COST_INCREASE;
   }
@@ -212,7 +239,7 @@
   }
 
   function canStartRun(state) {
-    return !state.gameOver && !state.locationEvent && (state.lastRunDay || 0) !== state.day;
+    return !state.gameOver && !state.locationEvent && !state.pendingEvent && (state.lastRunDay || 0) !== state.day;
   }
 
   function getCapacity(plot) {
@@ -292,6 +319,9 @@
   function ensureLocationResolved(state) {
     if (state.locationEvent) {
       throw new Error('Der Standortkonflikt muss zuerst geklärt werden.');
+    }
+    if (state.pendingEvent) {
+      throw new Error('Ein Ereignis erfordert eine Entscheidung.');
     }
   }
 
@@ -429,6 +459,28 @@
     return next;
   }
 
+  function resolvePendingEvent(state, choice) {
+    const next = cloneState(state);
+    if (!next.pendingEvent) {
+      throw new Error('Es liegt kein Ereignis zur Entscheidung vor.');
+    }
+    const event = getEventDefinition(next.pendingEvent.id);
+    if (!event) {
+      throw new Error('Das Ereignis ist unbekannt.');
+    }
+    if (choice !== 'accept' && choice !== 'reject') {
+      throw new Error('Diese Option für das Ereignis ist unbekannt.');
+    }
+
+    const selected = getEventChoices(event)[choice];
+    next.budget += selected.budget;
+    next.reputation = clamp(next.reputation + selected.reputation, 0, 100);
+    next.pendingEvent = null;
+    addLog(next, `${selected.label}: ${event.text}${describeEvent(selected)}`, choice === 'accept' ? 'build' : 'error');
+    checkEnd(next);
+    return next;
+  }
+
   function describeEvent(event) {
     const effects = [];
     if (event.budget !== 0) {
@@ -481,11 +533,10 @@
       'day'
     );
 
-    if (next.day % 4 === 0) {
+    if (next.day % 4 === 0 && !next.pendingEvent) {
       const event = EVENTS[Math.floor(randomValue() * EVENTS.length)];
-      next.budget += event.budget;
-      next.reputation = clamp(next.reputation + event.reputation, 0, 100);
-      addLog(next, `${event.text}${describeEvent(event)}`, 'event');
+      next.pendingEvent = { id: event.id, day: next.day };
+      addLog(next, `${event.text} Entscheidung erforderlich.`, 'event');
     }
 
     if (next.day >= LOCATION_EVENT_DAY && !next.locationResolved && !next.locationEvent) {
@@ -529,6 +580,8 @@
     createInitialState,
     isValidState,
     getDefinition,
+    getEventDefinition,
+    getEventChoices,
     getCostMultiplier,
     getBuildCost,
     canStartRun,
@@ -543,6 +596,7 @@
     demolishDepartment,
     completeRun,
     resolveLocationEvent,
+    resolvePendingEvent,
     advanceDay,
     getProgress
   };
