@@ -32,6 +32,8 @@
     plotDialogContent: document.getElementById('plot-dialog-content'),
     endDialog: document.getElementById('end-dialog'),
     endDialogContent: document.getElementById('end-dialog-content'),
+    locationDialog: document.getElementById('location-dialog'),
+    locationDialogContent: document.getElementById('location-dialog-content'),
     runDialog: document.getElementById('run-dialog'),
     toast: document.getElementById('toast')
   };
@@ -104,7 +106,7 @@
     elements.dayHint.textContent = state.gameOver
       ? 'Schule geschlossen'
       : `Baukosten +${Math.round((logic.getCostMultiplier(state) - 1) * 100)} %`;
-    elements.advance.disabled = state.gameOver;
+    elements.advance.disabled = state.gameOver || Boolean(state.locationEvent);
     elements.run.disabled = !logic.canStartRun(state);
   }
 
@@ -117,7 +119,7 @@
       button.type = 'button';
       button.className = `department-card${selectedDepartmentId === definition.id ? ' selected' : ''}`;
       button.style.setProperty('--department-color', definition.color);
-      button.disabled = Boolean(builtPlot) || state.budget < cost || state.gameOver;
+      button.disabled = Boolean(builtPlot) || state.budget < cost || state.gameOver || Boolean(state.locationEvent);
       button.setAttribute(
         'aria-pressed',
         selectedDepartmentId === definition.id ? 'true' : 'false'
@@ -350,11 +352,56 @@
     if (elements.endDialog.open) {
       elements.endDialog.close();
     }
+    if (elements.locationDialog.open) {
+      elements.locationDialog.close();
+    }
     if (elements.runDialog.open) {
       elements.runDialog.close();
     }
     render();
     showToast('Eine neue Berufsschule wurde gegründet.');
+  }
+
+  function resolveLocation(choice) {
+    try {
+      state = logic.resolveLocationEvent(state, choice);
+      elements.locationDialog.close();
+      render();
+      showToast(choice === 'secure' ? 'Der Standort wurde gesichert.' : 'Die Verhandlungen sind beendet. Der Ruf hat gelitten.');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
+  function maybeShowLocationDialog() {
+    if (!state.locationEvent || state.gameOver || state.won || elements.locationDialog.open) {
+      return;
+    }
+    const secureCost = logic.LOCATION_SECURE_COST;
+    elements.locationDialogContent.innerHTML = `
+      <div class="modal-content">
+        <div class="modal-hero">
+          <div class="modal-icon" aria-hidden="true">⚖️</div>
+          <div>
+            <p class="eyebrow">Mitten im Spiel · Tag ${state.locationEvent.day}</p>
+            <h2>Standort in Frage gestellt</h2>
+            <p>Die Gemeinde prüft den Standort deiner Berufsschule.</p>
+          </div>
+        </div>
+        <p class="modal-description">Sichere den Standort mit einer Zahlung oder führe Verhandlungen ohne Zahlung. Die Sicherung kostet zusätzlich 3 Ruf, die Verhandlungen 10 Ruf.</p>
+        <div class="detail-grid">
+          <div class="detail-item"><span>Standort sichern</span><strong>${formatCurrency(secureCost)}</strong></div>
+          <div class="detail-item"><span>Verhandlungen</span><strong>−10 Ruf</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="location-negotiate" class="button button-ghost" type="button">Verhandlungen führen</button>
+          <button id="location-secure" class="button button-primary" type="button" ${state.budget < secureCost ? 'disabled' : ''}>Für ${formatCurrency(secureCost)} sichern</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('location-secure').addEventListener('click', () => resolveLocation('secure'));
+    document.getElementById('location-negotiate').addEventListener('click', () => resolveLocation('negotiate'));
+    elements.locationDialog.showModal();
   }
 
   function maybeShowEndDialog() {
@@ -407,6 +454,7 @@
     renderProgress();
     renderLog();
     saveState();
+    maybeShowLocationDialog();
     maybeShowEndDialog();
   }
 
@@ -423,6 +471,14 @@
   elements.endDialog.addEventListener('close', () => {
     if (state.won || state.gameOver) {
       endDialogDismissed = true;
+    }
+  });
+  elements.locationDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+  });
+  elements.locationDialog.addEventListener('close', () => {
+    if (state.locationEvent && !state.gameOver && !state.won) {
+      maybeShowLocationDialog();
     }
   });
 

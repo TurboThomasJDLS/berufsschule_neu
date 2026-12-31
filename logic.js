@@ -9,15 +9,24 @@
   'use strict';
 
   const PLOT_COUNT = 12;
-  const START_BUDGET = 6500;
+  const TOTAL_SCHOOL_COST = 65000000;
+  const BASE_SCHOOL_COST = 5800;
+  const MONEY_SCALE = TOTAL_SCHOOL_COST / BASE_SCHOOL_COST;
+  const START_BUDGET = Math.round(TOTAL_SCHOOL_COST / 3);
   const MAX_LEVEL = 3;
   const WIN_STUDENTS = 80;
   const WIN_REPUTATION = 75;
-  const DEBT_LIMIT = -1000;
+  const DEBT_LIMIT = -scaleMoney(1000);
   const DAILY_COST_INCREASE = 0.1;
-  const RUN_COIN_VALUE = 20;
-  const RUN_MATERIAL_VALUE = 40;
+  const LOCATION_EVENT_DAY = 8;
+  const LOCATION_SECURE_COST = scaleMoney(500);
+  const RUN_COIN_VALUE = scaleMoney(20);
+  const RUN_MATERIAL_VALUE = scaleMoney(40);
   const STORAGE_VERSION = 1;
+
+  function scaleMoney(value) {
+    return Math.round(value * MONEY_SCALE);
+  }
 
   const DEPARTMENTS = [
     {
@@ -25,12 +34,12 @@
       name: 'Holz',
       icon: '🪵',
       description: 'Werkstatt für Möbel, Modellbau und handwerkliche Fertigung.',
-      cost: 900,
+      cost: scaleMoney(900),
       capacity: 14,
-      income: 22,
-      upkeep: 50,
+      income: scaleMoney(22),
+      upkeep: scaleMoney(50),
       reputation: 4,
-      upgradeCost: 650,
+      upgradeCost: scaleMoney(650),
       color: '#b7791f'
     },
     {
@@ -38,12 +47,12 @@
       name: 'Metall',
       icon: '⚙️',
       description: 'Schweißen, Drehen und moderne Metallverarbeitung.',
-      cost: 1100,
+      cost: scaleMoney(1100),
       capacity: 12,
-      income: 26,
-      upkeep: 65,
+      income: scaleMoney(26),
+      upkeep: scaleMoney(65),
       reputation: 5,
-      upgradeCost: 800,
+      upgradeCost: scaleMoney(800),
       color: '#64748b'
     },
     {
@@ -51,12 +60,12 @@
       name: 'Garten',
       icon: '🌱',
       description: 'Gartengestaltung, Pflanzenpflege und nachhaltige Anbauprojekte.',
-      cost: 800,
+      cost: scaleMoney(800),
       capacity: 12,
-      income: 18,
-      upkeep: 40,
+      income: scaleMoney(18),
+      upkeep: scaleMoney(40),
       reputation: 4,
-      upgradeCost: 600,
+      upgradeCost: scaleMoney(600),
       color: '#2f855a'
     },
     {
@@ -64,12 +73,12 @@
       name: 'Frisör',
       icon: '💇',
       description: 'Salonpraxis mit Haarschnitt, Styling und Kundenberatung.',
-      cost: 950,
+      cost: scaleMoney(950),
       capacity: 10,
-      income: 24,
-      upkeep: 55,
+      income: scaleMoney(24),
+      upkeep: scaleMoney(55),
       reputation: 4,
-      upgradeCost: 700,
+      upgradeCost: scaleMoney(700),
       color: '#b83280'
     },
     {
@@ -77,12 +86,12 @@
       name: 'Elektrik',
       icon: '🔌',
       description: 'Installationstechnik, Netzwerken und erneuerbare Energien.',
-      cost: 1200,
+      cost: scaleMoney(1200),
       capacity: 12,
-      income: 28,
-      upkeep: 70,
+      income: scaleMoney(28),
+      upkeep: scaleMoney(70),
       reputation: 5,
-      upgradeCost: 850,
+      upgradeCost: scaleMoney(850),
       color: '#2b6cb0'
     },
     {
@@ -90,12 +99,12 @@
       name: 'Küche',
       icon: '🍳',
       description: 'Küchenpraxis, Ernährung und Gestaltung von Menüangeboten.',
-      cost: 850,
+      cost: scaleMoney(850),
       capacity: 10,
-      income: 20,
-      upkeep: 45,
+      income: scaleMoney(20),
+      upkeep: scaleMoney(45),
       reputation: 4,
-      upgradeCost: 650,
+      upgradeCost: scaleMoney(650),
       color: '#c05621'
     }
   ];
@@ -104,13 +113,13 @@
     {
       id: 'foerderung',
       text: 'Fördermittel für die Werkstätten gehen ein.',
-      budget: 500,
+      budget: scaleMoney(500),
       reputation: 0
     },
     {
       id: 'material',
       text: 'Materialkosten für den Unterricht steigen.',
-      budget: -300,
+      budget: scaleMoney(-300),
       reputation: 0
     },
     {
@@ -122,13 +131,13 @@
     {
       id: 'reparatur',
       text: 'Eine Werkstatt muss unerwartet repariert werden.',
-      budget: -450,
+      budget: scaleMoney(-450),
       reputation: 0
     },
     {
       id: 'partner',
       text: 'Eine Kooperation mit einem Betrieb stärkt die Schule.',
-      budget: 250,
+      budget: scaleMoney(250),
       reputation: 3
     }
   ];
@@ -144,11 +153,13 @@
       budget: START_BUDGET,
       reputation: 45,
       lastRunDay: 0,
+      locationEvent: null,
+      locationResolved: false,
       plots: Array(PLOT_COUNT).fill(null),
       log: [
         {
           day: 1,
-          text: 'Die neue Berufsschule ist gegründet. Baue deine ersten Fachbereiche!',
+          text: `Die neue Berufsschule ist gegründet. Gesamtkosten: ${TOTAL_SCHOOL_COST.toLocaleString('de-DE')} €. Starte mit etwa einem Drittel Eigenkapital!`,
           type: 'info'
         }
       ],
@@ -165,6 +176,8 @@
       Number.isFinite(state.budget) &&
       Number.isFinite(state.reputation) &&
       (state.lastRunDay === undefined || Number.isFinite(state.lastRunDay)) &&
+      (state.locationEvent === undefined || state.locationEvent === null || typeof state.locationEvent === 'object') &&
+      (state.locationResolved === undefined || typeof state.locationResolved === 'boolean') &&
       Array.isArray(state.plots) &&
       state.plots.length === PLOT_COUNT &&
       Array.isArray(state.log) &&
@@ -187,7 +200,7 @@
   }
 
   function canStartRun(state) {
-    return !state.gameOver && (state.lastRunDay || 0) !== state.day;
+    return !state.gameOver && !state.locationEvent && (state.lastRunDay || 0) !== state.day;
   }
 
   function getCapacity(plot) {
@@ -264,12 +277,19 @@
     }
   }
 
+  function ensureLocationResolved(state) {
+    if (state.locationEvent) {
+      throw new Error('Der Standortkonflikt muss zuerst geklärt werden.');
+    }
+  }
+
   function buildDepartment(state, plotIndex, departmentId) {
     const next = cloneState(state);
     const definition = getDefinition(departmentId);
     if (next.gameOver) {
       throw new Error('Das Spiel ist bereits beendet.');
     }
+    ensureLocationResolved(next);
     if (!definition) {
       throw new Error('Dieser Fachbereich ist unbekannt.');
     }
@@ -302,6 +322,7 @@
 
   function upgradeDepartment(state, plotIndex) {
     const next = cloneState(state);
+    ensureLocationResolved(next);
     const plot = next.plots[plotIndex];
     if (!plot) {
       throw new Error('Auf diesem Grundstück steht kein Fachbereich.');
@@ -325,6 +346,7 @@
 
   function demolishDepartment(state, plotIndex) {
     const next = cloneState(state);
+    ensureLocationResolved(next);
     const plot = next.plots[plotIndex];
     if (!plot) {
       throw new Error('Auf diesem Grundstück steht kein Fachbereich.');
@@ -343,6 +365,7 @@
     if (next.gameOver) {
       throw new Error('Das Spiel ist bereits beendet.');
     }
+    ensureLocationResolved(next);
     if (!canStartRun(next)) {
       throw new Error('Für heute wurde bereits ein Jump-&-Run-Lauf gewertet.');
     }
@@ -368,6 +391,32 @@
     return next;
   }
 
+  function resolveLocationEvent(state, choice) {
+    const next = cloneState(state);
+    if (!next.locationEvent) {
+      throw new Error('Es liegt kein Standortkonflikt vor.');
+    }
+
+    if (choice === 'secure') {
+      if (next.budget < LOCATION_SECURE_COST) {
+        throw new Error('Das Budget reicht nicht für die Sicherung des Standorts.');
+      }
+      next.budget -= LOCATION_SECURE_COST;
+      next.reputation = clamp(next.reputation - 3, 0, 100);
+      addLog(next, 'Der Standort wurde durch eine neue Vereinbarung gesichert.', 'build');
+    } else if (choice === 'negotiate') {
+      next.reputation = clamp(next.reputation - 10, 0, 100);
+      addLog(next, 'Die Verhandlungen schwächen den Ruf, aber der Standort bleibt.', 'error');
+    } else {
+      throw new Error('Diese Option für den Standortkonflikt ist unbekannt.');
+    }
+
+    next.locationEvent = null;
+    next.locationResolved = true;
+    checkEnd(next);
+    return next;
+  }
+
   function describeEvent(event) {
     const effects = [];
     if (event.budget !== 0) {
@@ -384,6 +433,7 @@
     if (next.gameOver) {
       throw new Error('Das Spiel ist bereits beendet.');
     }
+    ensureLocationResolved(next);
     const randomValue = random || Math.random;
     let income = 0;
     let upkeep = 0;
@@ -426,6 +476,11 @@
       addLog(next, `${event.text}${describeEvent(event)}`, 'event');
     }
 
+    if (next.day >= LOCATION_EVENT_DAY && !next.locationResolved && !next.locationEvent) {
+      next.locationEvent = { day: next.day, type: 'location' };
+      addLog(next, 'Der Standort der Berufsschule wird mitten im Spiel in Frage gestellt.', 'error');
+    }
+
     checkEnd(next);
     return next;
   }
@@ -444,12 +499,17 @@
 
   return {
     PLOT_COUNT,
+    TOTAL_SCHOOL_COST,
+    BASE_SCHOOL_COST,
+    MONEY_SCALE,
     START_BUDGET,
     MAX_LEVEL,
     WIN_STUDENTS,
     WIN_REPUTATION,
     DEBT_LIMIT,
     DAILY_COST_INCREASE,
+    LOCATION_EVENT_DAY,
+    LOCATION_SECURE_COST,
     RUN_COIN_VALUE,
     RUN_MATERIAL_VALUE,
     DEPARTMENTS,
@@ -470,6 +530,7 @@
     upgradeDepartment,
     demolishDepartment,
     completeRun,
+    resolveLocationEvent,
     advanceDay,
     getProgress
   };

@@ -9,18 +9,29 @@ test('initialer Spielstand enthält ein leeres Campusgelände', () => {
   assert.equal(state.budget, logic.START_BUDGET);
   assert.equal(state.plots.length, logic.PLOT_COUNT);
   assert.equal(state.lastRunDay, 0);
+  assert.equal(state.locationEvent, null);
+  assert.equal(state.locationResolved, false);
   assert.equal(logic.getTotalStudents(state), 0);
   assert.equal(logic.getProgress(state).built, 0);
   assert.equal(logic.isValidState(state), true);
 });
 
+test('die sechs Fachbereiche kosten zusammen 65 Millionen mit etwa einem Drittel Eigenkapital', () => {
+  const totalCost = logic.DEPARTMENTS.reduce((total, definition) => total + definition.cost, 0);
+
+  assert.equal(totalCost, 65000000);
+  assert.equal(totalCost, logic.TOTAL_SCHOOL_COST);
+  assert.equal(logic.START_BUDGET, Math.round(totalCost / 3));
+});
+
 test('Fachbereich bauen verändert Budget, Ruf und Grundstück', () => {
   const initial = logic.createInitialState();
+  const cost = logic.getBuildCost(initial, 'holz');
   const state = logic.buildDepartment(initial, 0, 'holz');
 
-  assert.equal(state.budget, logic.START_BUDGET - 900);
+  assert.equal(state.budget, logic.START_BUDGET - cost);
   assert.equal(state.reputation, 49);
-  assert.deepEqual(state.plots[0], { departmentId: 'holz', level: 1, students: 4, paidCost: 900 });
+  assert.deepEqual(state.plots[0], { departmentId: 'holz', level: 1, students: 4, paidCost: cost });
   assert.equal(logic.getTotalStudents(state), 4);
   assert.equal(initial.plots[0], null);
 });
@@ -40,12 +51,15 @@ test('belegtes Grundstück und unzureichendes Budget werden abgelehnt', () => {
 });
 
 test('Tagesabschluss berechnet Wachstum, Einnahmen und Betriebskosten', () => {
-  const built = logic.buildDepartment(logic.createInitialState(), 0, 'holz');
+  const initial = logic.createInitialState();
+  const built = logic.buildDepartment(initial, 0, 'holz');
+  const definition = logic.getDefinition('holz');
   const state = logic.advanceDay(built, () => 0);
+  const expectedBudget = logic.START_BUDGET - logic.getBuildCost(initial, 'holz') + 6 * definition.income - definition.upkeep;
 
   assert.equal(state.day, 2);
   assert.equal(state.plots[0].students, 6);
-  assert.equal(state.budget, 5682);
+  assert.equal(state.budget, expectedBudget);
   assert.equal(state.reputation, 50);
 });
 
@@ -54,37 +68,40 @@ test('Zufallsereignis wird an einem Ereignis-Tag angewendet', () => {
   initial.day = 3;
   initial.budget = 1000;
   initial.reputation = 50;
+  const event = logic.EVENTS[0];
 
   const state = logic.advanceDay(initial, () => 0);
 
   assert.equal(state.day, 4);
-  assert.equal(state.budget, 1500);
+  assert.equal(state.budget, 1000 + event.budget);
   assert.equal(state.reputation, 48);
   assert.match(state.log[0].text, /Fördermittel/);
 });
 
 test('Upgrades erhöhen Stufe, Kapazität und Kosten', () => {
   let state = logic.buildDepartment(logic.createInitialState(), 0, 'holz');
-  state.budget = 5000;
+  const upgradeCost = logic.getUpgradeCost(state.plots[0]);
+  state.budget = upgradeCost * 2;
 
-  assert.equal(logic.getUpgradeCost(state.plots[0]), 650);
+  assert.equal(logic.getUpgradeCost(state.plots[0]), upgradeCost);
   state = logic.upgradeDepartment(state, 0);
 
   assert.equal(state.plots[0].level, 2);
   assert.equal(logic.getCapacity(state.plots[0]), 20);
-  assert.equal(state.budget, 4350);
+  assert.equal(state.budget, upgradeCost);
   assert.equal(state.reputation, 51);
-  assert.equal(logic.getUpgradeCost(state.plots[0]), 1300);
+  assert.equal(logic.getUpgradeCost(state.plots[0]), upgradeCost * 2);
 });
 
-test('Abriss gibt 30 Prozent der Baukosten zurück', () => {
+test('Abriss gibt 30 Prozent der gezahlten Baukosten zurück', () => {
   let state = logic.buildDepartment(logic.createInitialState(), 0, 'holz');
   const budgetBeforeDemolition = state.budget;
+  const refund = Math.floor(state.plots[0].paidCost * 0.3);
 
   state = logic.demolishDepartment(state, 0);
 
   assert.equal(state.plots[0], null);
-  assert.equal(state.budget, budgetBeforeDemolition + 270);
+  assert.equal(state.budget, budgetBeforeDemolition + refund);
   assert.equal(state.reputation, 44);
   assert.equal(logic.getTotalStudents(state), 0);
 });
@@ -100,7 +117,7 @@ test('alle Fachbereiche, genügend Schüler und Ruf führen zum Sieg', () => {
     };
   });
   state.reputation = 75;
-  state.budget = 10000;
+  state.budget = logic.TOTAL_SCHOOL_COST;
 
   const wonState = logic.buildDepartment(state, 5, 'küche');
 
@@ -121,24 +138,28 @@ test('zu hohe Schulden beenden das Spiel', () => {
 
 test('Baukosten steigen mit jedem gewarteten Tag um 10 Prozent', () => {
   const state = logic.createInitialState();
+  const baseCost = logic.getDefinition('holz').cost;
 
-  assert.equal(logic.getBuildCost(state, 'holz'), 900);
+  assert.equal(logic.getBuildCost(state, 'holz'), baseCost);
   state.day = 2;
-  assert.equal(logic.getBuildCost(state, 'holz'), 990);
+  const dayTwoCost = Math.round(baseCost * 1.1);
+  assert.equal(logic.getBuildCost(state, 'holz'), dayTwoCost);
   state.day = 3;
-  assert.equal(logic.getBuildCost(state, 'holz'), 1080);
+  const dayThreeCost = Math.round(baseCost * 1.2);
+  assert.equal(logic.getBuildCost(state, 'holz'), dayThreeCost);
 
   const built = logic.buildDepartment(state, 0, 'holz');
-  assert.equal(built.budget, logic.START_BUDGET - 1080);
-  assert.equal(built.plots[0].paidCost, 1080);
+  assert.equal(built.budget, logic.START_BUDGET - dayThreeCost);
+  assert.equal(built.plots[0].paidCost, dayThreeCost);
 });
 
 test('Jump-&-Run zahlt einmal pro Tag und ein neuer Tag erlaubt einen neuen Lauf', () => {
   let state = logic.createInitialState();
+  const reward = 3 * logic.RUN_COIN_VALUE + 2 * logic.RUN_MATERIAL_VALUE;
 
   assert.equal(logic.canStartRun(state), true);
   state = logic.completeRun(state, { coins: 3, materials: 2 });
-  assert.equal(state.budget, logic.START_BUDGET + 140);
+  assert.equal(state.budget, logic.START_BUDGET + reward);
   assert.equal(state.lastRunDay, 1);
   assert.equal(logic.canStartRun(state), false);
   assert.throws(() => logic.completeRun(state, { coins: 1, materials: 0 }), /bereits/);
@@ -152,4 +173,55 @@ test('ungültige Lauf-Ergebnisse werden abgelehnt', () => {
 
   assert.throws(() => logic.completeRun(state, { coins: -1, materials: 0 }), /ungültig/);
   assert.throws(() => logic.completeRun(state, { coins: 1.5, materials: 0 }), /ungültig/);
+});
+
+test('der Standortkonflikt erscheint am Tag 8 und blockiert weitere Tage', () => {
+  let state = logic.createInitialState();
+  state.day = 7;
+
+  state = logic.advanceDay(state, () => 0);
+
+  assert.equal(state.day, 8);
+  assert.ok(state.locationEvent);
+  assert.equal(logic.canStartRun(state), false);
+  assert.throws(() => logic.advanceDay(state), /Standortkonflikt/);
+});
+
+test('der Standort kann durch Zahlung gesichert oder durch Verhandlungen mit Rufverlust behalten werden', () => {
+  let secureState = logic.createInitialState();
+  secureState.day = 7;
+  secureState = logic.advanceDay(secureState, () => 0);
+  const secureBudget = secureState.budget;
+  const secureReputation = secureState.reputation;
+
+  secureState = logic.resolveLocationEvent(secureState, 'secure');
+
+  assert.equal(secureState.locationEvent, null);
+  assert.equal(secureState.locationResolved, true);
+  assert.equal(secureState.budget, secureBudget - logic.LOCATION_SECURE_COST);
+  assert.equal(secureState.reputation, secureReputation - 3);
+  assert.equal(logic.advanceDay(secureState, () => 0).day, 9);
+
+  let negotiateState = logic.createInitialState();
+  negotiateState.day = 7;
+  negotiateState = logic.advanceDay(negotiateState, () => 0);
+  const negotiateBudget = negotiateState.budget;
+  const negotiateReputation = negotiateState.reputation;
+
+  negotiateState = logic.resolveLocationEvent(negotiateState, 'negotiate');
+
+  assert.equal(negotiateState.locationEvent, null);
+  assert.equal(negotiateState.locationResolved, true);
+  assert.equal(negotiateState.budget, negotiateBudget);
+  assert.equal(negotiateState.reputation, negotiateReputation - 10);
+});
+
+test('Standortentscheidungen validieren Budget und Option', () => {
+  let state = logic.createInitialState();
+  state.day = 7;
+  state = logic.advanceDay(state, () => 0);
+  state.budget = 0;
+
+  assert.throws(() => logic.resolveLocationEvent(state, 'secure'), /Budget/);
+  assert.throws(() => logic.resolveLocationEvent(state, 'unknown'), /unbekannt/);
 });
