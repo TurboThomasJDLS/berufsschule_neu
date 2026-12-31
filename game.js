@@ -44,7 +44,12 @@
       if (stored) {
         const parsed = JSON.parse(stored);
         if (logic.isValidState(parsed)) {
-          return parsed;
+          const untouchedOldStart =
+            parsed.day === 1 &&
+            parsed.budget === 15000000 &&
+            logic.getBuiltDepartments(parsed).length === 0 &&
+            logic.getTotalStudents(parsed) === 0;
+          return untouchedOldStart ? logic.createInitialState() : parsed;
         }
       }
     } catch (error) {
@@ -491,7 +496,7 @@
         const previousBudget = state.budget;
         state = logic.completeRun(state, { coins, materials });
         render();
-        showToast(`Sammle Geld und Material: +${formatCurrency(state.budget - previousBudget)} für die Schule!`);
+        showToast(`Geld & gute Argumente: +${formatCurrency(state.budget - previousBudget)} für die Schule!`);
         return true;
       } catch (error) {
         showToast(error.message, 'error');
