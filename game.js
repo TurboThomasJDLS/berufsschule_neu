@@ -1,0 +1,421 @@
+(function () {
+  'use strict';
+
+  const logic = window.BerufsschulLogic;
+  const STORAGE_KEY = 'berufsschul-bau-state-v1';
+  let state = loadState();
+  let selectedDepartmentId = null;
+  let toastTimer = null;
+  let endDialogDismissed = false;
+
+  const elements = {
+    budget: document.getElementById('budget-value'),
+    budgetHint: document.getElementById('budget-hint'),
+    students: document.getElementById('students-value'),
+    studentsHint: document.getElementById('students-hint'),
+    reputation: document.getElementById('reputation-value'),
+    reputationHint: document.getElementById('reputation-hint'),
+    day: document.getElementById('day-value'),
+    dayHint: document.getElementById('day-hint'),
+    advance: document.getElementById('advance-button'),
+    reset: document.getElementById('reset-button'),
+    departmentList: document.getElementById('department-list'),
+    selectionBadge: document.getElementById('selection-badge'),
+    campusGrid: document.getElementById('campus-grid'),
+    campusStatus: document.getElementById('campus-status'),
+    onboarding: document.getElementById('onboarding'),
+    dismissOnboarding: document.getElementById('dismiss-onboarding'),
+    progressList: document.getElementById('progress-list'),
+    logList: document.getElementById('log-list'),
+    plotDialog: document.getElementById('plot-dialog'),
+    plotDialogContent: document.getElementById('plot-dialog-content'),
+    endDialog: document.getElementById('end-dialog'),
+    endDialogContent: document.getElementById('end-dialog-content'),
+    toast: document.getElementById('toast')
+  };
+
+  function loadState() {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (logic.isValidState(parsed)) {
+          return parsed;
+        }
+      }
+    } catch (error) {
+      return logic.createInitialState();
+    }
+    return logic.createInitialState();
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (error) {
+      return;
+    }
+  }
+
+  function formatCurrency(value) {
+    return `${value.toLocaleString('de-DE')} €`;
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  function showToast(message, type) {
+    window.clearTimeout(toastTimer);
+    elements.toast.textContent = message;
+    elements.toast.className = `toast visible${type === 'error' ? ' error' : ''}`;
+    toastTimer = window.setTimeout(() => {
+      elements.toast.className = 'toast';
+    }, 3200);
+  }
+
+  function getBuiltPlot(departmentId) {
+    return state.plots.find((plot) => plot && plot.departmentId === departmentId) || null;
+  }
+
+  function renderStats() {
+    const builtPlots = logic.getBuiltDepartments(state);
+    const projectedIncome = builtPlots.reduce((total, plot) => total + logic.getIncome(plot), 0);
+    const projectedUpkeep = builtPlots.reduce((total, plot) => total + logic.getUpkeep(plot), 0);
+    const dailyBalance = projectedIncome - projectedUpkeep;
+    const progress = logic.getProgress(state);
+
+    elements.budget.textContent = formatCurrency(state.budget);
+    elements.budgetHint.textContent = builtPlots.length
+      ? `${dailyBalance >= 0 ? '+' : ''}${formatCurrency(dailyBalance)} pro Tag`
+      : 'Noch keine Einnahmen';
+    elements.students.textContent = progress.students.toLocaleString('de-DE');
+    elements.studentsHint.textContent = `Ziel: ${progress.studentGoal}`;
+    elements.reputation.textContent = state.reputation;
+    elements.reputationHint.textContent = `Ziel: ${progress.reputationGoal}`;
+    elements.day.textContent = state.day;
+    elements.dayHint.textContent = state.gameOver ? 'Schule geschlossen' : 'Schulbetrieb läuft';
+    elements.advance.disabled = state.gameOver;
+  }
+
+  function renderDepartments() {
+    elements.departmentList.innerHTML = '';
+    logic.DEPARTMENTS.forEach((definition) => {
+      const builtPlot = getBuiltPlot(definition.id);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `department-card${selectedDepartmentId === definition.id ? ' selected' : ''}`;
+      button.style.setProperty('--department-color', definition.color);
+      button.disabled = Boolean(builtPlot) || state.budget < definition.cost || state.gameOver;
+      button.setAttribute(
+        'aria-pressed',
+        selectedDepartmentId === definition.id ? 'true' : 'false'
+      );
+      button.innerHTML = `
+        <span class="department-icon" aria-hidden="true">${definition.icon}</span>
+        <span>
+          <span class="department-name">${definition.name}</span>
+          <span class="department-meta">${builtPlot ? `Gebaut · Stufe ${builtPlot.level}` : `${definition.capacity} Plätze · ${definition.income} € pro Schüler`}</span>
+        </span>
+        <span class="department-cost">${builtPlot ? '✓' : formatCurrency(definition.cost)}</span>
+      `;
+      button.addEventListener('click', () => {
+        selectedDepartmentId = selectedDepartmentId === definition.id ? null : definition.id;
+        renderDepartments();
+        renderCampus();
+        if (selectedDepartmentId) {
+          showToast(`${definition.name} ausgewählt. Wähle ein freies Grundstück.`);
+        }
+      });
+      elements.departmentList.appendChild(button);
+    });
+
+    const selectedDefinition = logic.getDefinition(selectedDepartmentId);
+    elements.selectionBadge.textContent = selectedDefinition
+      ? `${selectedDefinition.icon} ${selectedDefinition.name}`
+      : 'Keine Auswahl';
+  }
+
+  function renderCampus() {
+    const selectedDefinition = logic.getDefinition(selectedDepartmentId);
+    const builtCount = logic.getBuiltDepartments(state).length;
+    elements.campusStatus.textContent = `${builtCount} / ${logic.DEPARTMENTS.length} Fachbereiche`;
+    elements.campusGrid.classList.toggle('build-mode', Boolean(selectedDefinition));
+    elements.campusGrid.innerHTML = '';
+
+    state.plots.forEach((plot, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'plot';
+
+      if (!plot) {
+        button.classList.add('plot-free');
+        button.innerHTML = `
+          <span class="plot-number">Grundstück ${index + 1}</span>
+          <span class="plot-plus" aria-hidden="true">+</span>
+          <span class="plot-hint">${selectedDefinition ? `${selectedDefinition.icon} ${selectedDefinition.name} bauen` : 'Freies Grundstück'}</span>
+        `;
+        button.setAttribute('aria-label', `Grundstück ${index + 1} bebauen`);
+      } else {
+        const definition = logic.getDefinition(plot.departmentId);
+        button.classList.add('plot-built');
+        button.style.setProperty('--department-color', definition.color);
+        button.innerHTML = `
+          <span class="plot-top">
+            <span class="plot-icon" aria-hidden="true">${definition.icon}</span>
+            <span class="plot-level">Stufe ${plot.level}</span>
+          </span>
+          <span class="plot-bottom">
+            <span>
+              <span class="plot-name">${definition.name}</span>
+              <span class="plot-students">${plot.students} / ${logic.getCapacity(plot)} Schüler</span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </span>
+        `;
+        button.setAttribute('aria-label', `${definition.name} auf Grundstück ${index + 1} · Details anzeigen`);
+      }
+
+      button.addEventListener('click', () => handlePlotClick(index));
+      elements.campusGrid.appendChild(button);
+    });
+  }
+
+  function renderProgress() {
+    const progress = logic.getProgress(state);
+    const items = [
+      {
+        id: 'departments',
+        label: 'Fachbereiche',
+        value: `${progress.built} / ${progress.totalDepartments}`,
+        percent: (progress.built / progress.totalDepartments) * 100
+      },
+      {
+        id: 'students',
+        label: 'Schüler',
+        value: `${progress.students} / ${progress.studentGoal}`,
+        percent: (progress.students / progress.studentGoal) * 100
+      },
+      {
+        id: 'reputation',
+        label: 'Ruf',
+        value: `${progress.reputation} / ${progress.reputationGoal}`,
+        percent: (progress.reputation / progress.reputationGoal) * 100
+      }
+    ];
+
+    elements.progressList.innerHTML = items
+      .map(
+        (item) => `
+          <div class="progress-item ${item.id}">
+            <div class="progress-label">
+              <span>${item.label}</span>
+              <strong>${item.value}</strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="${item.label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(100, item.percent))}">
+              <div class="progress-fill" style="width: ${Math.min(100, item.percent)}%"></div>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  function renderLog() {
+    elements.logList.innerHTML = state.log
+      .map(
+        (entry) => `
+          <li class="log-entry ${escapeHtml(entry.type)}">
+            <span class="log-day">T${entry.day}</span>
+            <span>${escapeHtml(entry.text)}</span>
+          </li>
+        `
+      )
+      .join('');
+  }
+
+  function handlePlotClick(index) {
+    const plot = state.plots[index];
+    if (plot) {
+      openPlotDialog(index);
+      return;
+    }
+    const definition = logic.getDefinition(selectedDepartmentId);
+    if (!definition) {
+      showToast('Wähle zuerst einen Fachbereich im Bauplan.', 'error');
+      return;
+    }
+    try {
+      state = logic.buildDepartment(state, index, selectedDepartmentId);
+      selectedDepartmentId = null;
+      render();
+      showToast(`${definition.icon} ${definition.name} wurde gebaut!`);
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
+  function openPlotDialog(index) {
+    const plot = state.plots[index];
+    if (!plot) {
+      return;
+    }
+    const definition = logic.getDefinition(plot.departmentId);
+    const upgradeCost = logic.getUpgradeCost(plot);
+    const maxed = plot.level >= logic.MAX_LEVEL;
+
+    elements.plotDialogContent.innerHTML = `
+      <div class="modal-content">
+        <div class="modal-hero">
+          <div class="modal-icon" aria-hidden="true">${definition.icon}</div>
+          <div>
+            <p class="eyebrow">Grundstück ${index + 1} · Stufe ${plot.level}</p>
+            <h2>${definition.name}</h2>
+            <p>${plot.students} von ${logic.getCapacity(plot)} Plätzen belegt</p>
+          </div>
+        </div>
+        <p class="modal-description">${definition.description}</p>
+        <div class="detail-grid">
+          <div class="detail-item"><span>Einnahmen</span><strong>${formatCurrency(logic.getIncome(plot))} / Tag</strong></div>
+          <div class="detail-item"><span>Betriebskosten</span><strong>${formatCurrency(logic.getUpkeep(plot))} / Tag</strong></div>
+          <div class="detail-item"><span>Kapazität</span><strong>${logic.getCapacity(plot)} Schüler</strong></div>
+          <div class="detail-item"><span>Nächste Stufe</span><strong>${maxed ? 'Maximal erreicht' : formatCurrency(upgradeCost)}</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="close-plot" class="button button-ghost" type="button">Schließen</button>
+          <button id="demolish-plot" class="button button-danger" type="button">Abrissen</button>
+          <button id="upgrade-plot" class="button button-primary" type="button" ${maxed ? 'disabled' : ''}>
+            ${maxed ? 'Voll ausgebaut' : `Auf Stufe ${plot.level + 1} für ${formatCurrency(upgradeCost)}`}
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('close-plot').addEventListener('click', () => elements.plotDialog.close());
+    document.getElementById('upgrade-plot').addEventListener('click', () => {
+      try {
+        state = logic.upgradeDepartment(state, index);
+        elements.plotDialog.close();
+        render();
+        showToast(`${definition.icon} ${definition.name} wurde erweitert!`);
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    });
+    document.getElementById('demolish-plot').addEventListener('click', () => {
+      if (!window.confirm(`${definition.name} wirklich abrissen? Es gibt 30 % der Baukosten zurück.`)) {
+        return;
+      }
+      state = logic.demolishDepartment(state, index);
+      elements.plotDialog.close();
+      render();
+      showToast(`${definition.name} wurde abgerissen.`);
+    });
+
+    elements.plotDialog.showModal();
+  }
+
+  function advanceDay() {
+    try {
+      state = logic.advanceDay(state);
+      render();
+      showToast(`Tag ${state.day} ist um. Das Tagesjournal wurde aktualisiert.`);
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
+  function resetGame() {
+    if (!window.confirm('Möchtest du wirklich eine neue Schule von vorn beginnen?')) {
+      return;
+    }
+    state = logic.createInitialState();
+    selectedDepartmentId = null;
+    endDialogDismissed = false;
+    elements.onboarding.hidden = false;
+    if (elements.plotDialog.open) {
+      elements.plotDialog.close();
+    }
+    if (elements.endDialog.open) {
+      elements.endDialog.close();
+    }
+    render();
+    showToast('Eine neue Berufsschule wurde gegründet.');
+  }
+
+  function maybeShowEndDialog() {
+    if ((!state.won && !state.gameOver) || endDialogDismissed || elements.endDialog.open) {
+      return;
+    }
+
+    if (state.won) {
+      elements.endDialogContent.innerHTML = `
+        <div class="end-content">
+          <div class="end-icon" aria-hidden="true">🎓</div>
+          <p class="eyebrow">Schulziel erreicht</p>
+          <h2>Deine Berufsschule blüht!</h2>
+          <p>Alle Fachbereiche sind aufgebaut, ${logic.getTotalStudents(state)} Schüler lernen hier und der Ruf ist ausgezeichnet.</p>
+          <div class="modal-actions">
+            <button id="end-continue" class="button button-ghost" type="button">Weiterspielen</button>
+            <button id="end-reset" class="button button-primary" type="button">Neue Schule starten</button>
+          </div>
+        </div>
+      `;
+    } else {
+      elements.endDialogContent.innerHTML = `
+        <div class="end-content">
+          <div class="end-icon" aria-hidden="true">🏚️</div>
+          <p class="eyebrow">Schule geschlossen</p>
+          <h2>Das Budget ist aufgebraucht.</h2>
+          <p>Der Schuldenstand war zu hoch. Plane die nächsten Tage vorsichtiger und starte einen neuen Versuch.</p>
+          <div class="modal-actions">
+            <button id="end-reset" class="button button-primary" type="button">Neu starten</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const continueButton = document.getElementById('end-continue');
+    if (continueButton) {
+      continueButton.addEventListener('click', () => {
+        endDialogDismissed = true;
+        elements.endDialog.close();
+      });
+    }
+    document.getElementById('end-reset').addEventListener('click', resetGame);
+    elements.endDialog.showModal();
+  }
+
+  function render() {
+    renderStats();
+    renderDepartments();
+    renderCampus();
+    renderProgress();
+    renderLog();
+    saveState();
+    maybeShowEndDialog();
+  }
+
+  elements.advance.addEventListener('click', advanceDay);
+  elements.reset.addEventListener('click', resetGame);
+  elements.dismissOnboarding.addEventListener('click', () => {
+    elements.onboarding.hidden = true;
+  });
+  elements.plotDialog.addEventListener('click', (event) => {
+    if (event.target === elements.plotDialog) {
+      elements.plotDialog.close();
+    }
+  });
+  elements.endDialog.addEventListener('close', () => {
+    if (state.won || state.gameOver) {
+      endDialogDismissed = true;
+    }
+  });
+
+  render();
+})();

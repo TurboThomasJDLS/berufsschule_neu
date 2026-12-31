@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Baue deine eigene Berufsschule mit Fachbereichen für Holz, Metall, Garten, Frisör, Elektrik und Küche.">
+    <title>Berufsschul-Bau</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="logic.js" defer></script>
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">BS</div>
+          <div>
+            <p class="eyebrow">Baustrategie</p>
+            <h1>Berufsschul-Bau</h1>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="reset-button" class="button button-ghost" type="button">Neu starten</button>
+          <button id="advance-button" class="button button-primary" type="button">
+            Tag abschließen
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="stats-grid" aria-label="Schulkennzahlen">
+        <article class="stat-card stat-budget">
+          <div class="stat-icon" aria-hidden="true">€</div>
+          <div>
+            <p>Budget</p>
+            <strong id="budget-value">0 €</strong>
+            <span id="budget-hint">Verfügbare Mittel</span>
+          </div>
+        </article>
+        <article class="stat-card stat-students">
+          <div class="stat-icon" aria-hidden="true">👩‍🎓</div>
+          <div>
+            <p>Schüler</p>
+            <strong id="students-value">0</strong>
+            <span id="students-hint">Ziel: 80</span>
+          </div>
+        </article>
+        <article class="stat-card stat-reputation">
+          <div class="stat-icon" aria-hidden="true">★</div>
+          <div>
+            <p>Ruf</p>
+            <strong id="reputation-value">0</strong>
+            <span id="reputation-hint">Ziel: 75</span>
+          </div>
+        </article>
+        <article class="stat-card stat-day">
+          <div class="stat-icon" aria-hidden="true">▦</div>
+          <div>
+            <p>Tag</p>
+            <strong id="day-value">1</strong>
+            <span id="day-hint">Schulbetrieb läuft</span>
+          </div>
+        </article>
+      </section>
+
+      <main class="game-layout">
+        <aside class="panel build-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Bauplan</p>
+              <h2>Fachbereiche</h2>
+            </div>
+            <span id="selection-badge" class="badge">Keine Auswahl</span>
+          </div>
+          <p class="panel-intro">Wähle einen Fachbereich und anschließend ein freies Grundstück auf dem Campus.</p>
+          <div id="department-list" class="department-list"></div>
+        </aside>
+
+        <section class="panel campus-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Dein Schulgelände</p>
+              <h2>Campus</h2>
+            </div>
+            <span id="campus-status" class="badge badge-dark">0 / 6 Fachbereiche</span>
+          </div>
+          <div class="onboarding" id="onboarding">
+            <div>
+              <strong>So gründest du deine Schule</strong>
+              <p>Fachbereich auswählen, Grundstück anklicken, danach Tage abschließen und die Schule ausbauen.</p>
+            </div>
+            <button id="dismiss-onboarding" class="icon-button" type="button" aria-label="Hinweis schließen">×</button>
+          </div>
+          <div id="campus-grid" class="campus-grid" aria-label="Baugrundstücke"></div>
+          <div class="campus-legend">
+            <span><i class="legend-dot legend-free"></i> Frei</span>
+            <span><i class="legend-dot legend-built"></i> Bebaut</span>
+            <span><i class="legend-dot legend-selected"></i> Auswahl aktiv</span>
+          </div>
+        </section>
+
+        <aside class="panel side-panel">
+          <section class="goal-section">
+            <p class="eyebrow">Schulziel</p>
+            <h2>Von der Idee zur Top-Schule</h2>
+            <p class="panel-intro">Baue alle sechs Fachbereiche und mache die Schule zu einem beliebten Bildungsort.</p>
+            <div id="progress-list" class="progress-list"></div>
+          </section>
+          <section class="log-section">
+            <div class="panel-heading compact">
+              <div>
+                <p class="eyebrow">Live</p>
+                <h2>Tagesjournal</h2>
+              </div>
+            </div>
+            <ol id="log-list" class="log-list"></ol>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="footer">
+        <span>Berufsschul-Bau</span>
+        <span>Dein Fortschritt wird automatisch im Browser gespeichert.</span>
+      </footer>
+    </div>
+
+    <dialog id="plot-dialog" class="modal">
+      <div id="plot-dialog-content"></div>
+    </dialog>
+
+    <dialog id="end-dialog" class="modal modal-small">
+      <div id="end-dialog-content"></div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

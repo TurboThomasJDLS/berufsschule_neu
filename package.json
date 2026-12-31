@@ -1,0 +1,11 @@
+{
+  "name": "berufsschul-bau",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit sechs Fachbereichen.",
+  "scripts": {
+    "test": "node --test tests/logic.test.js",
+    "check": "node --check logic.js && node --check game.js"
+  },
+  "license": "UNLICENSED"
+}
