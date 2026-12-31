@@ -1,4 +1,4 @@
-# Berufsschul-Bau
+# Kreisbau-Simulator 2027
 
 Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und dem Mini-Spiel „Geld & gute Argumente“. Du verwaltest Budget, Schüler und Ruf, baust Fachbereiche, sammelst mit kurzen Läufen Geld und löst mitten im Spiel einen Standortkonflikt.
 
