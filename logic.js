@@ -18,6 +18,8 @@
   const WIN_REPUTATION = 75;
   const DEBT_LIMIT = -scaleMoney(1000);
   const DAILY_COST_INCREASE = 0.1;
+  const RANDOM_EVENT_INTERVAL = 2;
+  const BLECHHALLE_EVENT_DAY = 6;
   const LOCATION_EVENT_DAY = 8;
   const LOCATION_SECURE_COST = scaleMoney(500);
   const RUN_COIN_VALUE = scaleMoney(20);
@@ -533,7 +535,11 @@
       'day'
     );
 
-    if (next.day % 4 === 0 && !next.pendingEvent) {
+    const blechhalle = getEventDefinition('blechhalle');
+    if (next.day === BLECHHALLE_EVENT_DAY && !next.pendingEvent) {
+      next.pendingEvent = { id: blechhalle.id, day: next.day };
+      addLog(next, `${blechhalle.text} Entscheidung erforderlich.`, 'event');
+    } else if (next.day % RANDOM_EVENT_INTERVAL === 0 && next.day !== LOCATION_EVENT_DAY && !next.pendingEvent) {
       const event = EVENTS[Math.floor(randomValue() * EVENTS.length)];
       next.pendingEvent = { id: event.id, day: next.day };
       addLog(next, `${event.text} Entscheidung erforderlich.`, 'event');
@@ -571,6 +577,8 @@
     WIN_REPUTATION,
     DEBT_LIMIT,
     DAILY_COST_INCREASE,
+    RANDOM_EVENT_INTERVAL,
+    BLECHHALLE_EVENT_DAY,
     LOCATION_EVENT_DAY,
     LOCATION_SECURE_COST,
     RUN_COIN_VALUE,

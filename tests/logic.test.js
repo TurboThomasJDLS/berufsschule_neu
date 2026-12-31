@@ -93,6 +93,30 @@ test('Zufallsereignis erfordert eine Entscheidung', () => {
   assert.equal(state.reputation, 48 + event.reputation);
 });
 
+test('Zufallsereignisse kommen jetzt alle zwei Tage', () => {
+  let state = logic.createInitialState();
+
+  state = logic.advanceDay(state, () => 0);
+  assert.equal(state.day, 2);
+  assert.ok(state.pendingEvent);
+
+  state = logic.resolvePendingEvent(state, 'accept');
+  state = logic.advanceDay(state, () => 0);
+  assert.equal(state.day, 3);
+  assert.equal(state.pendingEvent, null);
+});
+
+test('die Blechhalle erscheint fest an Tag 6', () => {
+  const initial = logic.createInitialState();
+  initial.day = 5;
+
+  const state = logic.advanceDay(initial, () => 0);
+
+  assert.equal(state.day, 6);
+  assert.equal(state.pendingEvent.id, 'blechhalle');
+  assert.match(state.log[0].text, /Blechhalle/);
+});
+
 test('Ereignisse können abgelehnt werden', () => {
   const initial = logic.createInitialState();
   initial.day = 3;
@@ -235,6 +259,9 @@ test('Geld & gute Argumente zahlt einmal pro Tag und ein neuer Tag erlaubt einen
   assert.throws(() => logic.completeRun(state, { coins: 1, materials: 0 }), /bereits/);
 
   state = logic.advanceDay(state, () => 0);
+  if (state.pendingEvent) {
+    state = logic.resolvePendingEvent(state, 'accept');
+  }
   assert.equal(logic.canStartRun(state), true);
 });
 

@@ -562,6 +562,7 @@
           <li>Der Campus hat ${logic.PLOT_COUNT} Grundstücke. Wähle einen Fachbereich und dann ein freies Grundstück.</li>
           <li>Baukosten steigen pro gewartetem Tag um ${Math.round(logic.DAILY_COST_INCREASE * 100)} %.</li>
           <li>Einmal pro Tag kannst du „Geld &amp; gute Argumente“ spielen und Budget sammeln.</li>
+          <li>Zufallsereignisse kommen alle ${logic.RANDOM_EVENT_INTERVAL} Tage. Die Blechhalle kann schon an Tag ${logic.BLECHHALLE_EVENT_DAY} eine Entscheidung auslösen.</li>
           <li>Ab Tag ${logic.LOCATION_EVENT_DAY} kann der Standort in Frage gestellt werden. Dann ist eine Entscheidung nötig.</li>
           <li>Ziel: ${logic.DEPARTMENTS.length} Fachbereiche, ${logic.WIN_STUDENTS} Schüler und ${logic.WIN_REPUTATION} Ruf.</li>
         </ol>
