@@ -491,7 +491,7 @@
         const previousBudget = state.budget;
         state = logic.completeRun(state, { coins, materials });
         render();
-        showToast(`Jump & Run: +${formatCurrency(state.budget - previousBudget)} für die Schule!`);
+        showToast(`Sammle Geld und Material: +${formatCurrency(state.budget - previousBudget)} für die Schule!`);
         return true;
       } catch (error) {
         showToast(error.message, 'error');

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const logic = require('../logic.js');
 
-test('das Spiel ist mit etwa einem Drittel Eigenkapital und Standortkonflikt gewinnbar', () => {
+test('das Spiel ist mit 15 Millionen Startbudget und Standortkonflikt gewinnbar', () => {
   let state = logic.createInitialState();
   let upgrades = 0;
 

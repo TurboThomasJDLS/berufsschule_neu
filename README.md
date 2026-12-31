@@ -1,6 +1,6 @@
 # Berufsschul-Bau
 
-Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und Jump-&-Run. Du verwaltest Budget, Schüler und Ruf, baust Fachbereiche, sammelst mit kurzen Läufen Geld und löst mitten im Spiel einen Standortkonflikt.
+Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und Material-Sammeln. Du verwaltest Budget, Schüler und Ruf, baust Fachbereiche, sammelst mit kurzen Läufen Geld und löst mitten im Spiel einen Standortkonflikt.
 
 ## Spiel starten
 
@@ -8,10 +8,10 @@ Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und Jump-&-
 
 ## Spielregeln
 
-1. Die sechs Fachbereiche kosten zusammen **65.000.000 €**. Du startest mit etwa einem Drittel Eigenkapital: **21.666.667 €**.
+1. Die sechs Fachbereiche kosten zusammen **65.000.000 €**. Du startest mit **15.000.000 €**.
 2. Wähle einen Fachbereich im Bauplan und anschließend ein freies Grundstück.
 3. Baukosten steigen mit jedem gewarteten Tag um 10 % des Grundpreises.
-4. Starte über **Jump & Run** einmal pro Tag eine 20-sekündige Runde.
+4. Starte über **Sammle Geld und Material** einmal pro Tag eine 20-sekündige Runde.
 5. Springe über Hindernisse und sammle Münzen sowie Baumaterial. Ein Treffer kostet ein Leben; nach drei Treffern endet der Lauf.
 6. Münzen sind 224.138 € und Baumaterialien 448.276 € pro Stück wert. Die Belohnung geht direkt ins Schulbudget.
 7. Steuere den Lauf mit Leertaste, Pfeiltaste nach oben, Tipp auf das Spielfeld oder dem Springen-Button.
