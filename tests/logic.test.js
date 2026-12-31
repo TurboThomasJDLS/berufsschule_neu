@@ -7,7 +7,8 @@ test('initialer Spielstand enthält ein leeres Campusgelände', () => {
 
   assert.equal(state.day, 1);
   assert.equal(state.budget, logic.START_BUDGET);
-  assert.equal(state.plots.length, logic.PLOT_COUNT);
+  assert.equal(logic.PLOT_COUNT, 6);
+  assert.equal(state.plots.length, 6);
   assert.equal(state.lastRunDay, 0);
   assert.equal(state.locationEvent, null);
   assert.equal(state.locationResolved, false);

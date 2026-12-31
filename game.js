@@ -3,6 +3,7 @@
 
   const logic = window.BerufsschulLogic;
   const STORAGE_KEY = 'berufsschul-bau-state-v2';
+  const RULES_STORAGE_KEY = 'berufsschul-bau-rules-seen-v1';
   let state = loadState();
   let selectedDepartmentId = null;
   let toastTimer = null;
@@ -20,6 +21,7 @@
     advance: document.getElementById('advance-button'),
     run: document.getElementById('run-button'),
     reset: document.getElementById('reset-button'),
+    rulesButton: document.getElementById('rules-button'),
     departmentList: document.getElementById('department-list'),
     selectionBadge: document.getElementById('selection-badge'),
     campusGrid: document.getElementById('campus-grid'),
@@ -34,6 +36,8 @@
     endDialogContent: document.getElementById('end-dialog-content'),
     locationDialog: document.getElementById('location-dialog'),
     locationDialogContent: document.getElementById('location-dialog-content'),
+    rulesDialog: document.getElementById('rules-dialog'),
+    rulesDialogContent: document.getElementById('rules-dialog-content'),
     runDialog: document.getElementById('run-dialog'),
     toast: document.getElementById('toast')
   };
@@ -363,7 +367,11 @@
     if (elements.runDialog.open) {
       elements.runDialog.close();
     }
+    if (elements.rulesDialog.open) {
+      elements.rulesDialog.close();
+    }
     render();
+    showRulesDialog();
     showToast('Eine neue Berufsschule wurde gegründet.');
   }
 
@@ -452,6 +460,66 @@
     elements.endDialog.showModal();
   }
 
+  function rulesSeen() {
+    try {
+      return window.localStorage.getItem(RULES_STORAGE_KEY) === 'true';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function markRulesSeen() {
+    try {
+      window.localStorage.setItem(RULES_STORAGE_KEY, 'true');
+    } catch (error) {
+      return;
+    }
+  }
+
+  function showRulesDialog() {
+    if (elements.rulesDialog.open) {
+      return;
+    }
+    elements.rulesDialogContent.innerHTML = `
+      <div class="modal-content">
+        <div class="modal-hero">
+          <div class="modal-icon" aria-hidden="true">📋</div>
+          <div>
+            <p class="eyebrow">Zu Beginn</p>
+            <h2>Spielregeln</h2>
+            <p>So baust du deine Berufsschule auf.</p>
+          </div>
+        </div>
+        <ol class="rules-list">
+          <li>Du startest mit ${formatCurrency(logic.START_BUDGET)}. Alle ${logic.DEPARTMENTS.length} Fachbereiche kosten zusammen ${formatCurrency(logic.TOTAL_SCHOOL_COST)}.</li>
+          <li>Der Campus hat ${logic.PLOT_COUNT} Grundstücke. Wähle einen Fachbereich und dann ein freies Grundstück.</li>
+          <li>Baukosten steigen pro gewartetem Tag um ${Math.round(logic.DAILY_COST_INCREASE * 100)} %.</li>
+          <li>Einmal pro Tag kannst du „Geld &amp; gute Argumente“ spielen und Budget sammeln.</li>
+          <li>Ab Tag ${logic.LOCATION_EVENT_DAY} kann der Standort in Frage gestellt werden. Dann ist eine Entscheidung nötig.</li>
+          <li>Ziel: ${logic.DEPARTMENTS.length} Fachbereiche, ${logic.WIN_STUDENTS} Schüler und ${logic.WIN_REPUTATION} Ruf.</li>
+        </ol>
+        <div class="modal-actions">
+          <button id="rules-close" class="button button-primary" type="button">Los geht's</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('rules-close').addEventListener('click', () => elements.rulesDialog.close());
+    elements.rulesDialog.showModal();
+  }
+
+  function maybeShowRulesDialog() {
+    if (
+      rulesSeen() ||
+      elements.rulesDialog.open ||
+      state.locationEvent ||
+      state.gameOver ||
+      state.won
+    ) {
+      return;
+    }
+    showRulesDialog();
+  }
+
   function render() {
     renderStats();
     renderDepartments();
@@ -461,10 +529,13 @@
     saveState();
     maybeShowLocationDialog();
     maybeShowEndDialog();
+    maybeShowRulesDialog();
   }
 
   elements.advance.addEventListener('click', advanceDay);
   elements.reset.addEventListener('click', resetGame);
+  elements.rulesButton.addEventListener('click', showRulesDialog);
+  elements.rulesDialog.addEventListener('close', markRulesSeen);
   elements.dismissOnboarding.addEventListener('click', () => {
     elements.onboarding.hidden = true;
   });

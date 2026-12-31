@@ -391,7 +391,7 @@ h2 {
 
 .campus-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -873,7 +873,7 @@ h2 {
   }
 
   .campus-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1019,6 +1019,17 @@ h2 {
   .run-actions .button {
     width: 100%;
   }
+}
+
+.rules-list {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.rules-list li + li {
+  margin-top: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {
