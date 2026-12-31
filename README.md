@@ -9,7 +9,7 @@ Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und dem Min
 ## Spielregeln
 
 1. Die sechs Fachbereiche kosten zusammen **65.000.000 €**. Du startest mit **21.000.000 €**.
-2. Wähle einen Fachbereich im Bauplan und anschließend ein freies Grundstück.
+2. Der Campus hat sechs Grundstücke. Wähle einen Fachbereich im Bauplan und anschließend ein freies Grundstück.
 3. Baukosten steigen mit jedem gewarteten Tag um 10 % des Grundpreises.
 4. Starte über **Geld & gute Argumente** einmal pro Tag eine 20-sekündige Runde.
 5. Springe über Hindernisse und sammle Münzen sowie gute Argumente. Ein Treffer kostet ein Leben; nach drei Treffern endet der Lauf.
@@ -18,6 +18,8 @@ Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und dem Min
 8. Schließe einen Tag ab, um Schülerwachstum, Einnahmen und Betriebskosten zu berechnen und einen neuen Lauf freizuschalten.
 9. Klicke auf einen gebauten Fachbereich, um ihn zu erweitern oder abzureißen. Alle vier Tage tritt ein Zufallsereignis ein.
 10. **Ab Tag 8 wird der Standort in Frage gestellt.** Du kannst ihn für 5.603.448 € und 3 Ruf sichern oder Verhandlungen ohne Zahlung führen und 10 Ruf verlieren. Bis zur Entscheidung sind weitere Spielaktionen blockiert.
+
+Beim ersten Start und bei **Neu starten** werden die Spielregeln angezeigt. Über **Spielregeln** kannst du sie jederzeit erneut öffnen.
 
 Das Schulziel ist erreicht, wenn alle sechs Fachbereiche aufgebaut sind, mindestens 80 Schüler die Schule besuchen und der Ruf bei mindestens 75 liegt. Ab einem Schuldenstand unter -11.206.897 € ist das Spiel beendet.
 

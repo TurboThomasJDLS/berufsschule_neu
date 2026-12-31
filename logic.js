@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const PLOT_COUNT = 12;
+  const PLOT_COUNT = 6;
   const TOTAL_SCHOOL_COST = 65000000;
   const BASE_SCHOOL_COST = 5800;
   const MONEY_SCALE = TOTAL_SCHOOL_COST / BASE_SCHOOL_COST;
