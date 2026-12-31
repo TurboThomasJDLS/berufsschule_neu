@@ -21,7 +21,7 @@ Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit Management und Materia
 
 Das Schulziel ist erreicht, wenn alle sechs Fachbereiche aufgebaut sind, mindestens 80 Schüler die Schule besuchen und der Ruf bei mindestens 75 liegt. Ab einem Schuldenstand unter -11.206.897 € ist das Spiel beendet.
 
-Der Fortschritt wird automatisch im `localStorage` des Browsers gespeichert. Über **Neu starten** kannst du eine neue Schule beginnen.
+Der Fortschritt wird automatisch im `localStorage` des Browsers gespeichert. Über **Neu starten** kannst du eine neue Schule beginnen. Ältere Spielstände werden durch die Speicher Version 2 einmalig zurückgesetzt, damit das Startbudget von 15.000.000 € gilt.
 
 ## Fachbereiche
 
@@ -31,7 +31,7 @@ Die Tabelle zeigt die Grundkosten am Tag 1. Spätere Bauten sind teurer.
 | --- | ---: | ---: | ---: |
 | Holz | 10.086.207 € | 14 | 246.552 € |
 | Metall | 12.327.586 € | 12 | 291.379 € |
-| Garten | 8.965.517 € | 12 | 201.724 € |
+| Spenglerei | 8.965.517 € | 12 | 201.724 € |
 | Frisör | 10.646.552 € | 10 | 268.966 € |
 | Elektrik | 13.448.276 € | 12 | 313.793 € |
 | Küche | 9.525.862 € | 10 | 224.138 € |
@@ -50,6 +50,6 @@ npm run check
 - `index.html` und `styles.css` enthalten die Oberfläche.
 - `game.js` verbindet das Management, die Standortentscheidung und die Spielaktionen.
 - `logic.js` enthält Preise, Wirtschaft, Standortkonflikt und Lauf-Belohnungen.
-- `runner.js` enthält die testbare Jump-&-Run-Physik.
+- `runner.js` enthält die testbare Physik des Material-Sammelns.
 - `runner-ui.js` enthält Canvas-Darstellung und Touch-Steuerung.
 - `tests/` enthält Unit-, Minispiel- und Durchspiel-Tests.

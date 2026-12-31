@@ -22,7 +22,7 @@
   const LOCATION_SECURE_COST = scaleMoney(500);
   const RUN_COIN_VALUE = scaleMoney(20);
   const RUN_MATERIAL_VALUE = scaleMoney(40);
-  const STORAGE_VERSION = 1;
+  const STORAGE_VERSION = 2;
 
   function scaleMoney(value) {
     return Math.round(value * MONEY_SCALE);
@@ -56,10 +56,10 @@
       color: '#64748b'
     },
     {
-      id: 'garten',
-      name: 'Garten',
-      icon: '🌱',
-      description: 'Gartengestaltung, Pflanzenpflege und nachhaltige Anbauprojekte.',
+      id: 'spenglerei',
+      name: 'Spenglerei',
+      icon: '🔨',
+      description: 'Blechbearbeitung, Dachrinnen und Metallverkleidungen.',
       cost: scaleMoney(800),
       capacity: 12,
       income: scaleMoney(18),

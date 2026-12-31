@@ -2,7 +2,7 @@
   'use strict';
 
   const logic = window.BerufsschulLogic;
-  const STORAGE_KEY = 'berufsschul-bau-state-v1';
+  const STORAGE_KEY = 'berufsschul-bau-state-v2';
   let state = loadState();
   let selectedDepartmentId = null;
   let toastTimer = null;

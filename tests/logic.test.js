@@ -225,3 +225,18 @@ test('Standortentscheidungen validieren Budget und Option', () => {
   assert.throws(() => logic.resolveLocationEvent(state, 'secure'), /Budget/);
   assert.throws(() => logic.resolveLocationEvent(state, 'unknown'), /unbekannt/);
 });
+
+test('der Bereich Garten heißt jetzt Spenglerei', () => {
+  const definition = logic.getDefinition('spenglerei');
+
+  assert.equal(definition.name, 'Spenglerei');
+  assert.equal(logic.getDefinition('garten'), null);
+});
+
+test('ältere Spielstände werden mit Speicher Version 2 verworfen', () => {
+  const state = logic.createInitialState();
+  state.version = 1;
+
+  assert.equal(logic.isValidState(state), false);
+  assert.equal(logic.createInitialState().version, 2);
+});
