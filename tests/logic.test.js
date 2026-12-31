@@ -8,6 +8,7 @@ test('initialer Spielstand enthält ein leeres Campusgelände', () => {
   assert.equal(state.day, 1);
   assert.equal(state.budget, logic.START_BUDGET);
   assert.equal(state.plots.length, logic.PLOT_COUNT);
+  assert.equal(state.lastRunDay, 0);
   assert.equal(logic.getTotalStudents(state), 0);
   assert.equal(logic.getProgress(state).built, 0);
   assert.equal(logic.isValidState(state), true);
@@ -19,7 +20,7 @@ test('Fachbereich bauen verändert Budget, Ruf und Grundstück', () => {
 
   assert.equal(state.budget, logic.START_BUDGET - 900);
   assert.equal(state.reputation, 49);
-  assert.deepEqual(state.plots[0], { departmentId: 'holz', level: 1, students: 4 });
+  assert.deepEqual(state.plots[0], { departmentId: 'holz', level: 1, students: 4, paidCost: 900 });
   assert.equal(logic.getTotalStudents(state), 4);
   assert.equal(initial.plots[0], null);
 });
@@ -116,4 +117,39 @@ test('zu hohe Schulden beenden das Spiel', () => {
 
   assert.equal(endedState.gameOver, true);
   assert.throws(() => logic.advanceDay(endedState), /bereits beendet/);
+});
+
+test('Baukosten steigen mit jedem gewarteten Tag um 10 Prozent', () => {
+  const state = logic.createInitialState();
+
+  assert.equal(logic.getBuildCost(state, 'holz'), 900);
+  state.day = 2;
+  assert.equal(logic.getBuildCost(state, 'holz'), 990);
+  state.day = 3;
+  assert.equal(logic.getBuildCost(state, 'holz'), 1080);
+
+  const built = logic.buildDepartment(state, 0, 'holz');
+  assert.equal(built.budget, logic.START_BUDGET - 1080);
+  assert.equal(built.plots[0].paidCost, 1080);
+});
+
+test('Jump-&-Run zahlt einmal pro Tag und ein neuer Tag erlaubt einen neuen Lauf', () => {
+  let state = logic.createInitialState();
+
+  assert.equal(logic.canStartRun(state), true);
+  state = logic.completeRun(state, { coins: 3, materials: 2 });
+  assert.equal(state.budget, logic.START_BUDGET + 140);
+  assert.equal(state.lastRunDay, 1);
+  assert.equal(logic.canStartRun(state), false);
+  assert.throws(() => logic.completeRun(state, { coins: 1, materials: 0 }), /bereits/);
+
+  state = logic.advanceDay(state, () => 0);
+  assert.equal(logic.canStartRun(state), true);
+});
+
+test('ungültige Lauf-Ergebnisse werden abgelehnt', () => {
+  const state = logic.createInitialState();
+
+  assert.throws(() => logic.completeRun(state, { coins: -1, materials: 0 }), /ungültig/);
+  assert.throws(() => logic.completeRun(state, { coins: 1.5, materials: 0 }), /ungültig/);
 });

@@ -4,8 +4,8 @@
   "private": true,
   "description": "Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit sechs Fachbereichen.",
   "scripts": {
-    "test": "node --test tests/logic.test.js tests/simulation.test.js",
-    "check": "node --check logic.js && node --check game.js"
+    "test": "node --test tests/logic.test.js tests/runner.test.js tests/simulation.test.js",
+    "check": "node --check logic.js && node --check runner.js && node --check game.js && node --check runner-ui.js"
   },
   "license": "UNLICENSED"
 }

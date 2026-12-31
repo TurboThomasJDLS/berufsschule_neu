@@ -14,6 +14,9 @@
   const WIN_STUDENTS = 80;
   const WIN_REPUTATION = 75;
   const DEBT_LIMIT = -1000;
+  const DAILY_COST_INCREASE = 0.1;
+  const RUN_COIN_VALUE = 20;
+  const RUN_MATERIAL_VALUE = 40;
   const STORAGE_VERSION = 1;
 
   const DEPARTMENTS = [
@@ -140,6 +143,7 @@
       day: 1,
       budget: START_BUDGET,
       reputation: 45,
+      lastRunDay: 0,
       plots: Array(PLOT_COUNT).fill(null),
       log: [
         {
@@ -160,6 +164,7 @@
       Number.isFinite(state.day) &&
       Number.isFinite(state.budget) &&
       Number.isFinite(state.reputation) &&
+      (state.lastRunDay === undefined || Number.isFinite(state.lastRunDay)) &&
       Array.isArray(state.plots) &&
       state.plots.length === PLOT_COUNT &&
       Array.isArray(state.log) &&
@@ -170,6 +175,19 @@
 
   function getDefinition(departmentId) {
     return DEPARTMENTS.find((department) => department.id === departmentId) || null;
+  }
+
+  function getCostMultiplier(state) {
+    return 1 + Math.max(0, state.day - 1) * DAILY_COST_INCREASE;
+  }
+
+  function getBuildCost(state, departmentId) {
+    const definition = getDefinition(departmentId);
+    return definition ? Math.round(definition.cost * getCostMultiplier(state)) : 0;
+  }
+
+  function canStartRun(state) {
+    return !state.gameOver && (state.lastRunDay || 0) !== state.day;
   }
 
   function getCapacity(plot) {
@@ -264,15 +282,17 @@
     if (next.plots.some((plot) => plot && plot.departmentId === departmentId)) {
       throw new Error('Dieser Fachbereich ist bereits gebaut.');
     }
-    if (next.budget < definition.cost) {
+    const cost = getBuildCost(next, departmentId);
+    if (next.budget < cost) {
       throw new Error('Das Budget reicht für diesen Fachbereich nicht aus.');
     }
 
-    next.budget -= definition.cost;
+    next.budget -= cost;
     next.plots[plotIndex] = {
       departmentId,
       level: 1,
-      students: 4
+      students: 4,
+      paidCost: cost
     };
     next.reputation = clamp(next.reputation + definition.reputation, 0, 100);
     addLog(next, `${definition.icon} ${definition.name} wurde auf Grundstück ${plotIndex + 1} gebaut.`, 'build');
@@ -310,11 +330,41 @@
       throw new Error('Auf diesem Grundstück steht kein Fachbereich.');
     }
     const definition = getDefinition(plot.departmentId);
-    const refund = Math.floor(definition.cost * 0.3);
+    const refund = Math.floor((plot.paidCost || definition.cost) * 0.3);
     next.plots[plotIndex] = null;
     next.budget += refund;
     next.reputation = clamp(next.reputation - 5, 0, 100);
     addLog(next, `${definition.icon} ${definition.name} wurde abgerissen. Erstattung: ${refund} €.`, 'error');
+    return next;
+  }
+
+  function completeRun(state, result) {
+    const next = cloneState(state);
+    if (next.gameOver) {
+      throw new Error('Das Spiel ist bereits beendet.');
+    }
+    if (!canStartRun(next)) {
+      throw new Error('Für heute wurde bereits ein Jump-&-Run-Lauf gewertet.');
+    }
+    if (
+      !result ||
+      !Number.isInteger(result.coins) ||
+      !Number.isInteger(result.materials) ||
+      result.coins < 0 ||
+      result.materials < 0
+    ) {
+      throw new Error('Das Lauf-Ergebnis ist ungültig.');
+    }
+
+    const reward = result.coins * RUN_COIN_VALUE + result.materials * RUN_MATERIAL_VALUE;
+    next.budget += reward;
+    next.lastRunDay = next.day;
+    addLog(
+      next,
+      `Jump-&-Run: ${result.coins} Münzen und ${result.materials} Baumaterialien. Belohnung: ${reward} €.`,
+      'build'
+    );
+    checkEnd(next);
     return next;
   }
 
@@ -365,7 +415,7 @@
     }
     addLog(
       next,
-      `Tag ${next.day}: +${newStudents} Schüler, ${income} € Einnahmen, ${upkeep} € Betriebskosten.`,
+      `Tag ${next.day}: +${newStudents} Schüler, ${income} € Einnahmen, ${upkeep} € Betriebskosten. Baukosten +${Math.round((getCostMultiplier(next) - 1) * 100)} %.`,
       'day'
     );
 
@@ -399,11 +449,17 @@
     WIN_STUDENTS,
     WIN_REPUTATION,
     DEBT_LIMIT,
+    DAILY_COST_INCREASE,
+    RUN_COIN_VALUE,
+    RUN_MATERIAL_VALUE,
     DEPARTMENTS,
     EVENTS,
     createInitialState,
     isValidState,
     getDefinition,
+    getCostMultiplier,
+    getBuildCost,
+    canStartRun,
     getCapacity,
     getIncome,
     getUpkeep,
@@ -413,6 +469,7 @@
     buildDepartment,
     upgradeDepartment,
     demolishDepartment,
+    completeRun,
     advanceDay,
     getProgress
   };

@@ -18,6 +18,7 @@
     day: document.getElementById('day-value'),
     dayHint: document.getElementById('day-hint'),
     advance: document.getElementById('advance-button'),
+    run: document.getElementById('run-button'),
     reset: document.getElementById('reset-button'),
     departmentList: document.getElementById('department-list'),
     selectionBadge: document.getElementById('selection-badge'),
@@ -31,6 +32,7 @@
     plotDialogContent: document.getElementById('plot-dialog-content'),
     endDialog: document.getElementById('end-dialog'),
     endDialogContent: document.getElementById('end-dialog-content'),
+    runDialog: document.getElementById('run-dialog'),
     toast: document.getElementById('toast')
   };
 
@@ -99,19 +101,23 @@
     elements.reputation.textContent = state.reputation;
     elements.reputationHint.textContent = `Ziel: ${progress.reputationGoal}`;
     elements.day.textContent = state.day;
-    elements.dayHint.textContent = state.gameOver ? 'Schule geschlossen' : 'Schulbetrieb läuft';
+    elements.dayHint.textContent = state.gameOver
+      ? 'Schule geschlossen'
+      : `Baukosten +${Math.round((logic.getCostMultiplier(state) - 1) * 100)} %`;
     elements.advance.disabled = state.gameOver;
+    elements.run.disabled = !logic.canStartRun(state);
   }
 
   function renderDepartments() {
     elements.departmentList.innerHTML = '';
     logic.DEPARTMENTS.forEach((definition) => {
       const builtPlot = getBuiltPlot(definition.id);
+      const cost = logic.getBuildCost(state, definition.id);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `department-card${selectedDepartmentId === definition.id ? ' selected' : ''}`;
       button.style.setProperty('--department-color', definition.color);
-      button.disabled = Boolean(builtPlot) || state.budget < definition.cost || state.gameOver;
+      button.disabled = Boolean(builtPlot) || state.budget < cost || state.gameOver;
       button.setAttribute(
         'aria-pressed',
         selectedDepartmentId === definition.id ? 'true' : 'false'
@@ -122,7 +128,7 @@
           <span class="department-name">${definition.name}</span>
           <span class="department-meta">${builtPlot ? `Gebaut · Stufe ${builtPlot.level}` : `${definition.capacity} Plätze · ${definition.income} € pro Schüler`}</span>
         </span>
-        <span class="department-cost">${builtPlot ? '✓' : formatCurrency(definition.cost)}</span>
+        <span class="department-cost">${builtPlot ? '✓' : formatCurrency(cost)}</span>
       `;
       button.addEventListener('click', () => {
         selectedDepartmentId = selectedDepartmentId === definition.id ? null : definition.id;
@@ -308,7 +314,7 @@
       }
     });
     document.getElementById('demolish-plot').addEventListener('click', () => {
-      if (!window.confirm(`${definition.name} wirklich abrissen? Es gibt 30 % der Baukosten zurück.`)) {
+      if (!window.confirm(`${definition.name} wirklich abrissen? Es gibt 30 % der gezahlten Baukosten zurück.`)) {
         return;
       }
       state = logic.demolishDepartment(state, index);
@@ -343,6 +349,9 @@
     }
     if (elements.endDialog.open) {
       elements.endDialog.close();
+    }
+    if (elements.runDialog.open) {
+      elements.runDialog.close();
     }
     render();
     showToast('Eine neue Berufsschule wurde gegründet.');
@@ -416,6 +425,24 @@
       endDialogDismissed = true;
     }
   });
+
+  window.BerufsschulGame = {
+    canRun() {
+      return logic.canStartRun(state);
+    },
+    completeRun(coins, materials) {
+      try {
+        const previousBudget = state.budget;
+        state = logic.completeRun(state, { coins, materials });
+        render();
+        showToast(`Jump & Run: +${formatCurrency(state.budget - previousBudget)} für die Schule!`);
+        return true;
+      } catch (error) {
+        showToast(error.message, 'error');
+        return false;
+      }
+    }
+  };
 
   render();
 })();
