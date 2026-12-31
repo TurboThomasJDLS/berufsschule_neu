@@ -1,8 +1,8 @@
 {
-  "name": "berufsschul-bau",
+  "name": "kreisbau-simulator-2027",
   "version": "1.0.0",
   "private": true,
-  "description": "Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit sechs Fachbereichen.",
+  "description": "Kreisbau-Simulator 2027: Ein Browser-Spiel zum Aufbau einer neuen Berufsschule mit sechs Fachbereichen.",
   "scripts": {
     "test": "node --test tests/logic.test.js tests/runner.test.js tests/simulation.test.js",
     "check": "node --check logic.js && node --check runner.js && node --check game.js && node --check runner-ui.js"
